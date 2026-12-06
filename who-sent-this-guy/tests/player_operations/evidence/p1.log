@@ -1,0 +1,31 @@
+Godot Engine v4.7.2.stable.mono.official.ed1daf0bf - https://godotengine.org
+
+Grab CommandKey { RoundEpoch = 1, PlayerId = 2, RequestId = 1, InputTick = 0 } cargo=101 entity=101 local=(0, 0, 0) accepted=True
+Grab CommandKey { RoundEpoch = 1, PlayerId = 3, RequestId = 1, InputTick = 0 } cargo=101 entity=102 local=(0, 0, 0) accepted=True
+Start Normal, round 1
+PASS walk
+PASS third person
+PASS first person
+Grab CommandKey { RoundEpoch = 1, PlayerId = 1, RequestId = 1, InputTick = 70 } cargo=101 entity=101 local=(0.27729738, 0.14594588, 0.5) accepted=True
+PASS 101=P2,P1 102=P3
+Release CommandKey { RoundEpoch = 1, PlayerId = 1, RequestId = 52, InputTick = 120 } cargo=101 entity=101
+PASS release local only
+GelFireRequest { Key = CommandKey { RoundEpoch = 1, PlayerId = 1, RequestId = 53, InputTick = 135 }, GunId = 11, AimOriginWorldM = (0, 1.02, 1.2500007), AimDirectionWorld = (0.15694213, -0.2767269, -0.9480461), TargetEntityId = 101, HitLocalPointM = (0.21722862, 0.14594582, 0.5000001), ExpectedGunRevision = 1 }
+Confirmed CommandKey { RoundEpoch = 1, PlayerId = 1, RequestId = 53, InputTick = 135 } code=Accepted gel=702 gun=11 rev=2 stock=1/3
+PASS fire
+GelRecoverRequest { Key = CommandKey { RoundEpoch = 1, PlayerId = 1, RequestId = 54, InputTick = 195 }, GunId = 11, TargetGelId = 702, ExpectedGunRevision = 2 }
+Confirmed CommandKey { RoundEpoch = 1, PlayerId = 1, RequestId = 54, InputTick = 195 } code=Accepted gel=702 gun=11 rev=3 stock=2/3
+PASS recover
+Grab CommandKey { RoundEpoch = 2, PlayerId = 2, RequestId = 1, InputTick = 0 } cargo=101 entity=101 local=(0, 0, 0) accepted=True
+Grab CommandKey { RoundEpoch = 2, PlayerId = 3, RequestId = 1, InputTick = 0 } cargo=101 entity=102 local=(0, 0, 0) accepted=True
+Start FullGun, round 2
+GelRecoverRequest { Key = CommandKey { RoundEpoch = 2, PlayerId = 1, RequestId = 1, InputTick = 265 }, GunId = 11, TargetGelId = 701, ExpectedGunRevision = 1 }
+Confirmed CommandKey { RoundEpoch = 2, PlayerId = 1, RequestId = 1, InputTick = 265 } code=GelGunFull gel=701 gun=11 rev=1 stock=3/3
+PASS full
+Grab CommandKey { RoundEpoch = 3, PlayerId = 2, RequestId = 1, InputTick = 0 } cargo=101 entity=101 local=(0, 0, 0) accepted=True
+Grab CommandKey { RoundEpoch = 3, PlayerId = 3, RequestId = 1, InputTick = 0 } cargo=101 entity=102 local=(0, 0, 0) accepted=True
+Start Contested, round 3
+GelRecoverRequest { Key = CommandKey { RoundEpoch = 3, PlayerId = 1, RequestId = 1, InputTick = 335 }, GunId = 11, TargetGelId = 701, ExpectedGunRevision = 1 }
+Confirmed CommandKey { RoundEpoch = 3, PlayerId = 1, RequestId = 1, InputTick = 335 } code=GelAlreadyRecovered gel=701 gun=11 rev=1 stock=2/3
+PASS contested
+P1 PASS
