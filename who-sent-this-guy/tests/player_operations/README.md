@@ -8,7 +8,7 @@ godot --headless --editor --import --rendering-method gl_compatibility
 godot res://tests/player_operations/player_operations_test.tscn
 ```
 
-也可在 Godot 编辑器打开该场景并按 F6。场景启动后默认选择普通模拟服务。WASD 移动，按住 Shift 冲刺，空格跳跃，鼠标瞄准，Esc 释放鼠标，单击画面恢复控制。
+也可在 Godot 编辑器打开该场景并按 F6。场景启动后默认选择普通模拟服务。WASD 移动，按住 Shift 冲刺，空格跳跃，鼠标左右移动可转向，上下移动可抬头、低头，两种视角都支持直接环顾。Esc 或切出窗口会释放鼠标，单击游戏画面即可恢复。
 
 ## 人物与场景
 
@@ -50,12 +50,20 @@ godot --headless res://tests/player_operations/player_operations_test.tscn -- --
 
 移动专项通过时打印 `MOVEMENT PASS`。检查包括冲刺与斜向限速、空中惯性、防二段跳、落地前 0.10 秒按键缓冲、低顶棚碰撞和两种负重跳跃。
 
+在带图形显示的环境验证鼠标输入、切换视角及窗口焦点行为：
+
+```sh
+godot --rendering-method gl_compatibility --script res://tests/player_operations/mouse_look_test.gd
+```
+
+通过时打印 `MOUSE LOOK PASS`。[镜头测试记录](evidence/mouse-look.log)
+
 ## 回交记录
 
 | 项目 | 结果 |
 |---|---|
 | 分支 / 采用基线 | `d/player-p0-p1`，上游 main 的 `151bd700bc4c095db73ab5a7adc154fe5120ac1f`，与 E 的共同起点待 B 确认 |
-| 测试代码 | `baddadf6776ab6e6f0aef6f9f7ac855dbc45fa06`，API v0.6，Godot 4.7.2.stable.mono.official.ed1daf0bf，SDK 8.0.428 |
+| 测试代码 | `43ba504a1efd4f8f3160d414df8ac76b66d44eaa`，API v0.6，Godot 4.7.2.stable.mono.official.ed1daf0bf，SDK 8.0.428 |
 | P0 / D11 | 共同工程和玩家分支均构建成功，0 警告、0 错误 |
 | P1 / D01、D03、D04、D05、D11 | 1 个本地玩家，2 个模拟 ID。普通图形启动、无窗口回归及图形回归退出 0 |
 | 验收 | D 自测通过，E 互审、B 验收待办。P2～P4 随后续派发。真实服务、车辆座位、联网竞争和 CI 待验 |
