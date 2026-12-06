@@ -27,7 +27,9 @@ public partial class PlayerLab : Node3D
     private ulong? hitId;
     private Vector3 hitLocal;
     private PhysicsRayQueryParameters3D aimRay = null!;
-    private bool verify, verifyMovement;
+    private bool verify, verifyMovement, verifyDrag;
+    private ulong? anchorGel;
+    private Vector3 dragOffset;
     private float jumpBuffer;
     private bool releaseSent;
     private int frame;
@@ -56,7 +58,8 @@ public partial class PlayerLab : Node3D
         result = hud.GetNode<Label>("Tool/Result");
         verify = OS.GetCmdlineUserArgs().Contains("--verify");
         verifyMovement = OS.GetCmdlineUserArgs().Contains("--verify-movement");
-        verify |= verifyMovement;
+        verifyDrag = OS.GetCmdlineUserArgs().Contains("--verify-drag");
+        verify |= verifyMovement || verifyDrag;
         viewSettings = hud.GetNode<PlayerViewSettings>("ViewSettings");
         viewSettings.Initialize(player, GetNode<DirectionalLight3D>("Sun"), () => SetMouseLook(true));
         if (!verify) SetMouseLook(GetWindow().HasFocus());
@@ -70,6 +73,7 @@ public partial class PlayerLab : Node3D
     private void Reset(Scenario next)
     {
         if (epoch > 0) { mock.GelStateChanged -= RenderBlocks; tools.Dispose(); }
+        anchorGel = null;
         scenario = next;
         ClearMovementInput();
         player.Position = new(0, 0.02f, 2.8f);
@@ -88,7 +92,7 @@ public partial class PlayerLab : Node3D
         foreach (var id in targets.Keys.Where(id => id != Cage && id != Chicken && state.Blocks.All(b => b.GelId != id)).ToArray())
         {
             var old = targets[id];
-            RemoveChild(old);
+            old.GetParent().RemoveChild(old);
             old.QueueFree();
             targets.Remove(id);
         }
@@ -101,10 +105,11 @@ public partial class PlayerLab : Node3D
                 node.AddChild(new CollisionShape3D { Shape = new BoxShape3D { Size = size } });
                 node.AddChild(new MeshInstance3D { Mesh = new BoxMesh { Size = size },
                     MaterialOverride = new StandardMaterial3D { AlbedoColor = block.Color } });
-                AddChild(node);
+                var attachment = state.Connections.Single(c => c.IsActive && c.EntityAId == block.GelId);
+                targets[attachment.EntityBId].AddChild(node);
                 BindTarget(block.GelId, node);
             }
-            node.Position = block.Pose.PositionM;
+            node.GlobalPosition = block.Pose.PositionM;
         }
     }
     private Vector3 Direction => -player.Camera.GlobalBasis.Z;
@@ -135,7 +140,7 @@ public partial class PlayerLab : Node3D
                 break;
             case Key.E: tools.GrabOrRelease(Cage, hitId is Cage or Chicken ? hitId : null, hitLocal); break;
             case Key.Q: tools.ToggleGun(Cage); break;
-            case Key.F when hitId is Cage or Chicken: tools.Fire(player.Camera.GlobalPosition, Direction, hitId.Value, hitLocal); break;
+            case Key.F when hitId is Cage or Chicken: tools.Fire(player.Camera.GlobalPosition, Direction, Cage, hitId.Value, hitLocal); break;
             case Key.R when hitId > Chicken: tools.Recover(hitId.Value); break;
         }
     }
@@ -226,12 +231,19 @@ public partial class PlayerLab : Node3D
     {
         var localGrip = tools.Held(Cage);
         float jumpSpeed = ConsumeJump((float)delta, ref localGrip);
-        var localPose = localGrip != null ? CourierPose.HandPose.Carry
-            : tools.Armed ? CourierPose.HandPose.Aim : CourierPose.HandPose.Free;
+        var gelId = tools.DragGel(localGrip);
+        if (gelId != anchorGel && gelId.HasValue && localGrip is { } grip)
+            dragOffset = player.ToLocal(targets[grip.TargetEntityId].ToGlobal(grip.LocalPointM));
+        anchorGel = gelId;
+        var localPose = tools.Armed ? CourierPose.HandPose.Aim :
+            localGrip != null ? CourierPose.HandPose.Carry : CourierPose.HandPose.Free;
         player.Move(new(Down(Key.D) - Down(Key.A), Down(Key.S) - Down(Key.W)), delta, localPose,
-            keys.Contains(Key.Shift), jumpSpeed);
-        if (localGrip is { } held)
-            tools.MoveGrip(held, player.Camera.GlobalPosition + Direction * 1.6f, Quaternion.Identity);
+            keys.Contains(Key.Shift), jumpSpeed, gelId.HasValue);
+        if (localGrip is { } held && (gelId.HasValue || !tools.Armed))
+        {
+            var destination = gelId.HasValue ? player.ToGlobal(dragOffset) : player.Camera.GlobalPosition + Direction * 1.6f;
+            tools.MoveGrip(held, destination, Quaternion.Identity);
+        }
         Aim();
         float dt = (float)delta;
         viewGun.Visible = tools.Armed && player.ReadActiveContext() == CameraContextKind.FirstPerson;
@@ -245,15 +257,16 @@ public partial class PlayerLab : Node3D
         string view = player.ReadActiveContext() == CameraContextKind.FirstPerson ? "第一人称" : "第三人称";
         string fixture = scenario switch { Scenario.FullGun => "满枪", Scenario.Contested => "抢收", Scenario.HeavyCargo => "重货", _ => "普通" };
         mode.Text = $"{fixture}模拟   /   {view}";
-        string heldLabel = localGrip != null ? "抓持" : tools.Armed ? "凝胶枪" : "空手";
+        string heldLabel = gelId.HasValue ? "拖动中 · E 脱离" : localGrip != null ? "抓持" : tools.Armed ? "凝胶枪" : "空手";
         inventory.Text = $"{heldLabel}    ·    {tools.Gun.StoredUnits} / {tools.Gun.CapacityUnits}";
         string feedback = tools.Feedback switch
         {
-            "Ready" => "就绪", "Fired" => "已发射", "Recovered" => "已回收",
+            "Detached" => "已脱离", "Ready" => "就绪", "Fired" => "已发射", "Recovered" => "已回收",
             "Release cargo first" => "请先松手", _ => tools.Feedback
         };
         result.Text = $"{feedback}    ·    目标 {hitId?.ToString() ?? "—"}    ·    v{tools.Gun.GunRevision}";
-        if (verifyMovement) VerifyMovement(++frame);
+        if (verifyDrag) VerifyDrag(++frame);
+        else if (verifyMovement) VerifyMovement(++frame);
         else if (verify) Verify(++frame);
     }
     private void Point(Vector3 target) { player.Camera.LookAt(target); Aim(); }
@@ -302,15 +315,15 @@ public partial class PlayerLab : Node3D
                     break;
                 case 184: Act(Key.V); break;
                 case 195:
-                    Point(targets[702].Position); Act(Key.R);
+                    Point(targets[702].GlobalPosition); Act(Key.R);
                     Check(tools.Feedback == "Recovered" && tools.Gun.StoredUnits == 2 && !targets.ContainsKey(702), "recover"); break;
                 case 255: Act(Key.Key2); Act(Key.Q); break;
                 case 265:
-                    Point(targets[701].Position); Act(Key.R);
+                    Point(targets[701].GlobalPosition); Act(Key.R);
                     Check(tools.Feedback == "GelGunFull" && tools.Gun.StoredUnits == 3 && targets.ContainsKey(701), "full"); break;
                 case 325: Act(Key.Key3); Act(Key.Q); break;
                 case 335:
-                    Point(targets[701].Position); Act(Key.R);
+                    Point(targets[701].GlobalPosition); Act(Key.R);
                     Check(tools.Feedback == "GelAlreadyRecovered" && tools.Gun.StoredUnits == 2 && !targets.ContainsKey(701), "contested"); break;
                 case 372: Act(Key.Key1); break;
                 case 375:

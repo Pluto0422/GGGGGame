@@ -47,14 +47,21 @@ godot res://tests/player_operations/player_operations_test.tscn
 
 1、2、3、4 会重建对应场景状态并递增回合编号。每回合从空手开始，持货时须先 E 松手再切枪。本轮测试配置采用站高 1.20 米、眼高 1.02 米、碰撞直径 0.80 米、步行、冲刺、持货速度分别为 4、6、3 米/秒、瞄准距离 5 米、抓持距离 1.6 米和容量 3。P1 是本地玩家，P2 和 P3 是模拟抓持者。
 
+## 凝胶拖动
+
+按 **Q** 装备凝胶枪，瞄准鸡笼或离笼鸡，按 **F** 或单击鼠标左键发射。命中且获得抓持后，HUD 显示「拖动中 · E 脱离」。用 **WASD** 移动时，目标按命中的抓点、以原距离跟随。切换 **V** 镜头仍可拖动。按原抓放键 **E** 就地放开，无需重新瞄准。此时枪仍在手中，胶块仍附在目标上。瞄准自己的胶块按 **R** 可以回收，回收正在使用的胶块也会结束拖动。目标抓持已满时，已发射的胶块仍可回收。
+
 ## 独立复跑
 
 ```sh
 godot --headless res://tests/player_operations/player_operations_test.tscn -- --verify
 godot --headless res://tests/player_operations/player_operations_test.tscn -- --verify-movement
+godot --headless res://tests/player_operations/player_operations_test.tscn -- --verify-drag
 ```
 
 自动回归以 Godot 的物理帧推进同一个场景，驱动移动、镜头、射线命中和交互入口，核对按实体分组的参与者、枪库存及胶块保留或移除。另行检查双手抓持、第一人称与第三人称各自的工具挂点，以及回合重置后的空手姿势。失败退出 1，通过打印 `P1 PASS` 并退出 0。录像使用兼容渲染器和相同的回归入口，以半速回放方便读 HUD。
+
+拖动专项通过时打印 `GEL DRAG PASS`。它从仓库灰盒加载 PersonD，比对站立碰撞胶囊及眼点，并检查两种目标、抓持已满、空处脱离、胶块回收和迟到的发射确认。[拖动与人物核对记录](evidence/gel-drag.log)
 
 移动专项通过时打印 `MOVEMENT PASS`。检查包括冲刺与斜向限速、空中惯性、防二段跳、落地前 0.10 秒按键缓冲、低顶棚碰撞和两种负重跳跃。
 

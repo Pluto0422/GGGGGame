@@ -15,6 +15,7 @@ public sealed class MockServices : IPhysicsObjectService, IGelService
     private readonly Func<ulong, Node3D> entity;
     private readonly List<GripParticipant> grips = new();
     private readonly Dictionary<ulong, GelBlockSnapshot> blocks = new();
+    private readonly Dictionary<ulong, GelConnectionSnapshot> attachments = new();
     private readonly Dictionary<CommandKey, GelCommandResult> answers = new();
     private ulong serial, nextBlock = 700;
     private uint revision = 1;
@@ -35,7 +36,7 @@ public sealed class MockServices : IPhysicsObjectService, IGelService
         contested = scenario == Scenario.Contested;
         RequestGrab(new(round, 2, 1, 0), Cage, Vector3.Zero, Cage);
         RequestGrab(new(round, 3, 1, 0), Cage, Vector3.Zero, Chicken);
-        AddBlock(entity(Cage).ToGlobal(new(0, 0.1f, 0.60f)), 12, Colors.Coral);
+        AddBlock(Cage, new(0, 0.1f, 0.60f), 12, Colors.Coral);
     }
     private PoseState Pose(Vector3 pos) => new(pos, Quaternion.Identity, Vector3.Zero, Vector3.Zero, revision);
     public GripParticipant[] ReadParticipants(ulong cargoId) => grips.Where(g => g.CargoId == cargoId).ToArray();
@@ -73,12 +74,16 @@ public sealed class MockServices : IPhysicsObjectService, IGelService
     public void RequestSetCageDoor(CommandKey key, ulong cargoId, bool open, uint expectedCageDoorRevision) =>
         throw new NotSupportedException("Requires P2 cage fixture");
 
-    public GelStateSnapshot ReadGelState() => new(Stamp, new[] { gun }, blocks.Values.ToArray(),
-        Array.Empty<GelConnectionSnapshot>(), Array.Empty<GelRecoveryProgress>());
-    private ulong AddBlock(Vector3 pos, ulong source, Color color)
+    public GelStateSnapshot ReadGelState() => new(Stamp, new[] { gun }, blocks.Values.Select(block =>
+        {
+            var link = attachments[block.GelId];
+            return block with { Pose = Pose(entity(link.EntityBId).ToGlobal(link.LocalPointBM)) };
+        }).ToArray(), attachments.Values.ToArray(), Array.Empty<GelRecoveryProgress>());
+    private ulong AddBlock(ulong target, Vector3 localPoint, ulong source, Color color)
     {
         var id = ++nextBlock;
-        blocks.Add(id, new(id, source, color, Pose(pos), Array.Empty<ulong>()));
+        attachments.Add(id, new(id, id, target, Vector3.Zero, localPoint, true, 1));
+        blocks.Add(id, new(id, source, color, Pose(entity(target).ToGlobal(localPoint)), new[] { id }));
         return id;
     }
     private bool Replay(CommandKey key)
@@ -111,8 +116,11 @@ public sealed class MockServices : IPhysicsObjectService, IGelService
             code = ResultCode.TargetMissing;
         ulong? id = null;
         if (code == ResultCode.Accepted)
-            id = AddBlock(entity(request.TargetEntityId!.Value).ToGlobal(request.HitLocalPointM!.Value)
-                - request.AimDirectionWorld * 0.13f, gun.GunId, gun.Color);
+        {
+            var target = request.TargetEntityId!.Value;
+            var offset = entity(target).GlobalBasis.Inverse() * (request.AimDirectionWorld * 0.13f);
+            id = AddBlock(target, request.HitLocalPointM!.Value - offset, gun.GunId, gun.Color);
+        }
         Answer(request.Key, code, id, id.HasValue ? -1 : 0);
     }
     public void RequestRecoverGel(GelRecoverRequest request)
@@ -127,6 +135,7 @@ public sealed class MockServices : IPhysicsObjectService, IGelService
             else if (gun.StoredUnits == gun.CapacityUnits) code = ResultCode.GelGunFull;
             else blocks.Remove(request.TargetGelId);
         }
+        if (!blocks.ContainsKey(request.TargetGelId)) attachments.Remove(request.TargetGelId);
         Answer(request.Key, code, request.TargetGelId, code == ResultCode.Accepted ? 1 : 0);
     }
     public void RequestCancelGelRecovery(CommandKey key, ulong recoveryRequestId)
