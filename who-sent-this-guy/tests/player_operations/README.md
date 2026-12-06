@@ -4,14 +4,21 @@
 
 ```sh
 dotnet build Who_sent_this_guy.csproj
+godot --headless --editor --import --rendering-method gl_compatibility
 godot res://tests/player_operations/player_operations_test.tscn
 ```
 
 也可在 Godot 编辑器打开该场景并按 F6。场景启动后默认选择普通模拟服务。WASD 移动，鼠标瞄准，Esc 释放鼠标，单击画面恢复控制。
 
+## 人物与场景
+
+配送员沿用 [尺寸验证场景](../../greybox/scale_validation.tscn) 的 `PersonD`，保留 1.20 米站高以及原有头身、五官与四肢比例。制服在此基础上增加帽檐、徽章和斜挎包。第一人称可以观察货笼和鸡旁的两名模拟队友。按 **V** 切到第三人称，再用 **WASD** 移动，可以看到自己走路时手臂和双腿的摆动。
+
+![港湾配送站实机画面](evidence/courier-yard.jpg)
+
 | 用例 | 操作 | 验收时观察 |
 |---|---|---|
-| D01、D03 | 走近占位货舱，按 V 两次 | 人物实际移动，第一人称切到模拟座位观察镜头，再恢复第一人称 |
+| D01、D03 | 走近货车车厢，按 V 两次 | 人物实际移动，第一人称切到模拟座位观察镜头，再恢复第一人称 |
 | D04 | 空手瞄准笼体边缘按 E，移动，按 E 松手 | 准星显示实体 101。101 同时显示 P2、P1，离笼鸡 102 显示 P3。松手后两个队友继续持有各自实体 |
 | D05 发射 | 按 1 复位，Q 装备，对准笼体裸露表面按 F 或单击 | 显示 Fired，库存 2/3 → 1/3，新胶块出现在命中点 |
 | D05 回收 | 准星移到新胶块，按 R | 显示 Recovered，库存回到 2/3，胶块消失 |
@@ -33,7 +40,7 @@ godot --headless res://tests/player_operations/player_operations_test.tscn -- --
 | 项目 | 结果 |
 |---|---|
 | 分支 / 采用基线 | `d/player-p0-p1`，上游 main 的 `151bd700bc4c095db73ab5a7adc154fe5120ac1f`，与 E 的共同起点待 B 确认 |
-| 测试代码 | `affc08631951c8338f16d79dc666b75bed90776f`，API v0.6，Godot 4.7.2.stable.mono.official.ed1daf0bf，SDK 8.0.428 |
+| 测试代码 | `c24500c18b05d8f15062213c621e87c5f5e10088`，API v0.6，Godot 4.7.2.stable.mono.official.ed1daf0bf，SDK 8.0.428 |
 | P0 / D11 | 共同工程和玩家分支均构建成功，0 警告、0 错误 |
 | P1 / D01、D03、D04、D05、D11 | 1 个本地玩家，2 个模拟 ID。普通图形启动、无窗口回归及图形回归退出 0 |
 | 验收 | D 自测通过，E 互审、B 验收待办。P2～P4 随后续派发。真实服务、车辆座位、联网竞争和 CI 待验 |
