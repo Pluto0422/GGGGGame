@@ -10,6 +10,14 @@ godot res://tests/player_operations/player_operations_test.tscn
 
 也可在 Godot 编辑器打开该场景并按 F6。场景启动后默认选择普通模拟服务。WASD 移动，按住 Shift 冲刺，空格跳跃，鼠标左右移动可转向，上下移动可抬头、低头，两种视角都支持直接环顾。Esc 或切出窗口会释放鼠标，单击游戏画面即可恢复。
 
+## 鼠标灵敏度与流畅画面
+
+按 **Esc** 打开「视角设置」。拖动滑块可以在 **0.25×～2.50×** 之间调节，第一人称和第三人称同步生效。「默认灵敏度」恢复 1.00×。点「返回游戏」或再按 Esc 即可继续。两项偏好会自动写入本机的 `user://player_view.cfg`，下次启动自动载入。
+
+「流畅画面」将 3D 渲染宽高各降至原来的 60%，让远景使用较少的网格细节，并关闭太阳实时阴影和天空镜面反射。HUD、准星和设置面板按窗口分辨率显示。首次在 llvmpipe 等软件渲染器上启动时会自动开启，玩家可以手动切换。
+
+本机在 Godot Compatibility / llvmpipe、1040×650 窗口下，以同一转头轨迹测量。每种模式预热 25 帧后采集 90 帧。标准模式帧时间中位数为 168.8 ms，第 95 百分位为 197.1 ms；流畅模式分别为 49.0 ms 和 65.3 ms。测量覆盖引擎绘帧，远程视频传输延迟另计。[实测记录](evidence/view-settings.log)
+
 ## 人物与场景
 
 配送员沿用 [尺寸验证场景](../../greybox/scale_validation.tscn) 的 `PersonD` 比例。帽檐、发际线和肩袖构成角色轮廓，手套、袖口、工靴和后背邮包随对应部位移动。下图是同一角色在 Godot 内的正面、抓持侧面、背面和装备凝胶枪时的外观。
@@ -63,7 +71,7 @@ godot --rendering-method gl_compatibility --script res://tests/player_operations
 | 项目 | 结果 |
 |---|---|
 | 分支 / 采用基线 | `d/player-p0-p1`，上游 main 的 `151bd700bc4c095db73ab5a7adc154fe5120ac1f`，与 E 的共同起点待 B 确认 |
-| 测试代码 | `43ba504a1efd4f8f3160d414df8ac76b66d44eaa`，API v0.6，Godot 4.7.2.stable.mono.official.ed1daf0bf，SDK 8.0.428 |
+| 测试代码 | `13eff2bc4f9e5f371eee3f9d7780169a1eca3a5c`，API v0.6，Godot 4.7.2.stable.mono.official.ed1daf0bf，SDK 8.0.428 |
 | P0 / D11 | 共同工程和玩家分支均构建成功，0 警告、0 错误 |
 | P1 / D01、D03、D04、D05、D11 | 1 个本地玩家，2 个模拟 ID。普通图形启动、无窗口回归及图形回归退出 0 |
 | 验收 | D 自测通过，E 互审、B 验收待办。P2～P4 随后续派发。真实服务、车辆座位、联网竞争和 CI 待验 |
