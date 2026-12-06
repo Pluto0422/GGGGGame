@@ -11,6 +11,10 @@ public partial class PlayerLab : Node3D
     private const ulong Cage = MockServices.Cage, Chicken = MockServices.Chicken;
     private readonly Dictionary<ulong, StaticBody3D> targets = new();
     private Label mode = null!, grips = null!, inventory = null!, result = null!;
+    private Label hints = null!;
+    private string controlsHint = "";
+    private Vector2? lastPointer;
+    private bool Looking => Input.MouseMode == Input.MouseModeEnum.ConfinedHidden;
     private readonly HashSet<Key> keys = new();
     private PlayerBody player = null!;
     private Node3D viewGun = null!;
@@ -41,6 +45,8 @@ public partial class PlayerLab : Node3D
         AddChild(ui);
         var hud = GD.Load<PackedScene>("res://tests/player_operations/DispatchHud.tscn").Instantiate<Control>();
         ui.AddChild(hud);
+        hints = hud.GetNode<Label>("Keys/Hints");
+        controlsHint = hints.Text;
         mode = hud.GetNode<Label>("Station/Mode");
         grips = hud.GetNode<Label>("Team/Grips");
         inventory = hud.GetNode<Label>("Tool/Inventory");
@@ -48,7 +54,7 @@ public partial class PlayerLab : Node3D
         verify = OS.GetCmdlineUserArgs().Contains("--verify");
         verifyMovement = OS.GetCmdlineUserArgs().Contains("--verify-movement");
         verify |= verifyMovement;
-        if (!verify) Input.MouseMode = Input.MouseModeEnum.Captured;
+        if (!verify) SetMouseLook(GetWindow().HasFocus());
         Reset(Scenario.Normal);
     }
     private void BindTarget(ulong id, StaticBody3D node)
@@ -128,6 +134,35 @@ public partial class PlayerLab : Node3D
             case Key.R when hitId > Chicken: tools.Recover(hitId.Value); break;
         }
     }
+    private void SetMouseLook(bool active)
+    {
+        Input.MouseMode = active ? Input.MouseModeEnum.ConfinedHidden : Input.MouseModeEnum.Visible;
+        lastPointer = null;
+        hints.Text = active ? controlsHint : "单击游戏画面继续鼠标环顾";
+        if (!active) ClearMovementInput();
+    }
+
+    public override void _Input(InputEvent input)
+    {
+        if (verify || !Looking || input is not InputEventMouseMotion motion)
+            return;
+
+        // Streamed desktops can deliver absolute pointer coordinates as raw captured motion.
+        // Use the difference between viewport positions for both physical and virtual mice.
+        var viewport = GetViewport();
+        var position = motion.Position;
+        if (lastPointer is Vector2 previous)
+            player.Look(viewport.GetScreenTransform().BasisXform(position - previous));
+        lastPointer = position;
+        var bounds = viewport.GetVisibleRect();
+        if (!bounds.Grow(-2).HasPoint(position))
+        {
+            lastPointer = null;
+            viewport.WarpMouse(bounds.GetCenter());
+        }
+        GetViewport().SetInputAsHandled();
+    }
+
     public override void _UnhandledInput(InputEvent input)
     {
         if (verify) return;
@@ -135,23 +170,21 @@ public partial class PlayerLab : Node3D
         {
             if (key.Pressed && key.Keycode == Key.Escape)
             {
-                ClearMovementInput();
-                Input.MouseMode = Input.MouseModeEnum.Visible;
+                SetMouseLook(false);
+                return;
             }
-            if (key.Pressed && Input.MouseMode == Input.MouseModeEnum.Captured) { if (keys.Add(key.Keycode)) Act(key.Keycode); }
+            if (key.Pressed && Looking) { if (keys.Add(key.Keycode)) Act(key.Keycode); }
             else keys.Remove(key.Keycode);
         }
         if (input is InputEventMouseButton { Pressed: true, ButtonIndex: MouseButton.Left })
         {
-            if (Input.MouseMode == Input.MouseModeEnum.Visible) Input.MouseMode = Input.MouseModeEnum.Captured;
+            if (!Looking) SetMouseLook(true);
             else Act(Key.F);
         }
-        if (input is InputEventMouseMotion motion && Input.MouseMode == Input.MouseModeEnum.Captured)
-            player.Look(motion.Relative);
     }
     public override void _Notification(int what)
     {
-        if (what == NotificationWMWindowFocusOut && !verify) ClearMovementInput();
+        if (what == NotificationWMWindowFocusOut && !verify && IsNodeReady()) SetMouseLook(false);
     }
     private void ClearMovementInput()
     {

@@ -14,10 +14,14 @@ public partial class PlayerBody : CharacterBody3D, ICameraContextService
     {
         Model = GetNode<CourierPose>("Model");
     }
-    public void Look(Vector2 mouse)
+    [Export(PropertyHint.Range, "0.0005,0.01,0.0001")]
+    public float MouseLookRadiansPerPixel { get; set; } = 0.0025f;
+
+    public void Look(Vector2 screenDelta)
     {
-        RotateY(-mouse.X * 0.0025f);
-        Eye.Rotation = new(Mathf.Clamp(Eye.Rotation.X - mouse.Y * 0.0025f, -1.35f, 1.35f), 0, 0);
+        RotateY(-screenDelta.X * MouseLookRadiansPerPixel);
+        Eye.Rotation = new(Mathf.Clamp(Eye.Rotation.X - screenDelta.Y * MouseLookRadiansPerPixel, -1.35f, 1.35f), 0, 0);
+        if (Model.Visible) PositionFollowCamera();
     }
     public const float JumpSpeed = 4f;
     public const float CarryJumpSpeed = 2.8f;
@@ -58,7 +62,17 @@ public partial class PlayerBody : CharacterBody3D, ICameraContextService
     {
         context = contextId;
         Model.Visible = kind == CameraContextKind.ThirdPerson;
-        Camera.Position = Model.Visible ? new(0, 0.65f, 2.35f) : Vector3.Zero;
+        if (Model.Visible) PositionFollowCamera();
+        else Camera.Position = Vector3.Zero;
+    }
+    private void PositionFollowCamera()
+    {
+        const float lift = 0.65f, followDistance = 2.35f, footClearance = 0.15f;
+        float pitch = Eye.Rotation.X;
+        float distance = followDistance;
+        if (pitch > 0)
+            distance = Mathf.Min(distance, (Eye.Position.Y + lift * Mathf.Cos(pitch) - footClearance) / Mathf.Sin(pitch));
+        Camera.Position = new(0, lift, distance);
     }
     public void ExitContext(string contextId)
     {
