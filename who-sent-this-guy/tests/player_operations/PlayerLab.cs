@@ -13,6 +13,8 @@ public partial class PlayerLab : Node3D
     private Label mode = null!, grips = null!, inventory = null!, result = null!;
     private readonly HashSet<Key> keys = new();
     private PlayerBody player = null!;
+    private Node3D viewGun = null!;
+    private CourierPose cageHandler = null!, henHandler = null!;
     private PlayerOperations tools = null!;
     private MockServices mock = null!;
     private uint epoch;
@@ -25,6 +27,12 @@ public partial class PlayerLab : Node3D
     public override void _Ready()
     {
         player = GetNode<PlayerBody>("Player");
+        viewGun = player.Camera.GetNode<Node3D>("Gun");
+        var heldGun = (Node3D)viewGun.Duplicate();
+        heldGun.Transform = Transform3D.Identity;
+        player.Model.ToolSocket.AddChild(heldGun);
+        cageHandler = GetNode<CourierPose>("CageHandler/Courier");
+        henHandler = GetNode<CourierPose>("HenHandler/Courier");
         BindTarget(Cage, GetNode<StaticBody3D>("Cage"));
         BindTarget(Chicken, GetNode<StaticBody3D>("Chicken"));
         var ui = new CanvasLayer();
@@ -141,12 +149,20 @@ public partial class PlayerLab : Node3D
     private int Down(Key k) => keys.Contains(k) ? 1 : 0;
     public override void _PhysicsProcess(double delta)
     {
-        player.Move(new(Down(Key.D) - Down(Key.A), Down(Key.S) - Down(Key.W)), delta);
-        if (tools.Held(Cage) is { } held)
+        var localGrip = tools.Held(Cage);
+        var localPose = localGrip != null ? CourierPose.HandPose.Carry
+            : tools.Armed ? CourierPose.HandPose.Aim : CourierPose.HandPose.Free;
+        player.Move(new(Down(Key.D) - Down(Key.A), Down(Key.S) - Down(Key.W)), delta, localPose);
+        if (localGrip is { } held)
             tools.MoveGrip(held, player.Camera.GlobalPosition + Direction * 1.6f, Quaternion.Identity);
         Aim();
-        player.Camera.GetNode<Node3D>("Gun").Visible = tools.Armed && player.ReadActiveContext() == CameraContextKind.FirstPerson;
+        float dt = (float)delta;
+        viewGun.Visible = tools.Armed && player.ReadActiveContext() == CameraContextKind.FirstPerson;
         var participants = mock.ReadParticipants(Cage);
+        cageHandler.UpdatePose(0, dt, participants.Any(p => p.PlayerId == 2 && p.TargetEntityId == Cage)
+            ? CourierPose.HandPose.Carry : CourierPose.HandPose.Free);
+        henHandler.UpdatePose(0, dt, participants.Any(p => p.PlayerId == 3 && p.TargetEntityId == Chicken)
+            ? CourierPose.HandPose.Carry : CourierPose.HandPose.Free);
         string Crew(ulong id) => string.Join(" + ", participants.Where(p => p.TargetEntityId == id).Select(p => "P" + p.PlayerId));
         grips.Text = $"笼体 101    {Crew(Cage)}\n离笼鸡 102    {Crew(Chicken)}";
         string view = player.ReadActiveContext() == CameraContextKind.FirstPerson ? "第一人称" : "第三人称";
@@ -184,10 +200,28 @@ public partial class PlayerLab : Node3D
                     Act(Key.E);
                     Check(tools.Held(Cage)?.TargetEntityId == Cage && mock.ReadParticipants(Cage).Count(p => p.TargetEntityId == Cage) == 2
                         && mock.ReadParticipants(Cage).Single(p => p.TargetEntityId == Chicken).PlayerId == 3, "101=P2,P1 102=P3"); break;
+                case 82:
+                    Act(Key.V);
+                    var leftGlove = player.Model.GetNode<Node3D>("ShoulderLeft/HandLeft");
+                    var rightGlove = player.Model.GetNode<Node3D>("ShoulderRight/HandRight");
+                    Check(player.Model.ToLocal(leftGlove.GlobalPosition).Z < -0.12f
+                        && player.Model.ToLocal(rightGlove.GlobalPosition).Z < -0.12f
+                        && !player.Model.ToolSocket.IsVisibleInTree(), "confirmed two-hand carry pose");
+                    break;
+                case 113: Act(Key.V); break;
                 case 120: Act(Key.E); Check(tools.Held(Cage) == null && mock.ReadParticipants(Cage).Length == 2, "release local only"); Act(Key.Q); break;
                 case 135:
                     Point(targets[Cage].Position + Vector3.Right * 0.3f); Act(Key.F);
                     Check(tools.Feedback == "Fired" && tools.Gun.StoredUnits == 1 && targets.ContainsKey(702), "fire"); break;
+                case 148:
+                    Check(viewGun.IsVisibleInTree() && !player.Model.ToolSocket.IsVisibleInTree(), "first-person tool only");
+                    Act(Key.V);
+                    break;
+                case 162:
+                    Check(!viewGun.IsVisibleInTree() && player.Model.ToolSocket.GetChild<Node3D>(0).IsVisibleInTree(),
+                        "third-person equipped tool on glove");
+                    break;
+                case 184: Act(Key.V); break;
                 case 195:
                     Point(targets[702].Position); Act(Key.R);
                     Check(tools.Feedback == "Recovered" && tools.Gun.StoredUnits == 2 && !targets.ContainsKey(702), "recover"); break;
@@ -199,6 +233,11 @@ public partial class PlayerLab : Node3D
                 case 335:
                     Point(targets[701].Position); Act(Key.R);
                     Check(tools.Feedback == "GelAlreadyRecovered" && tools.Gun.StoredUnits == 2 && !targets.ContainsKey(701), "contested"); break;
+                case 372: Act(Key.Key1); break;
+                case 375:
+                    Check(!viewGun.IsVisibleInTree() && !player.Model.ToolSocket.Visible
+                        && player.Model.GetNode<Node3D>("ShoulderRight").Rotation.IsZeroApprox(), "reset clears tool and pose");
+                    break;
                 case 395: GD.Print("P1 PASS"); GetTree().Quit(); break;
             }
         }

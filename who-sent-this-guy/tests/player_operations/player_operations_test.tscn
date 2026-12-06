@@ -170,7 +170,7 @@ rotation = Vector3(0.08, 0.17, 0)
 
 [node name="CageHandler" type="StaticBody3D" parent="."]
 position = Vector3(-1.15, 0, -0.48)
-rotation = Vector3(0, 2.56, 0)
+rotation = Vector3(0, -2.32, 0)
 
 [node name="Courier" parent="CageHandler" instance=ExtResource("Courier")]
 
@@ -180,7 +180,7 @@ shape = SubResource("PlayerShape")
 
 [node name="HenHandler" type="StaticBody3D" parent="."]
 position = Vector3(1.6, 0, -1.0)
-rotation = Vector3(0, -2.7, 0)
+rotation = Vector3(0, 2.65, 0)
 
 [node name="Courier" parent="HenHandler" instance=ExtResource("Courier")]
 
