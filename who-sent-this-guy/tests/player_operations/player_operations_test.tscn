@@ -3,31 +3,36 @@
 [ext_resource type="Script" path="res://tests/player_operations/PlayerLab.cs" id="lab"]
 [ext_resource type="Script" path="res://features/player_operations/PlayerBody.cs" id="player"]
 
-[sub_resource type="StandardMaterial3D" id="yard"]
-albedo_color = Color(0.4039, 0.4863, 0.4941, 1)
+[ext_resource type="PackedScene" path="res://features/player_operations/art/Courier.tscn" id="Courier"]
+[ext_resource type="PackedScene" path="res://tests/player_operations/art/DeliveryBed.glb" id="DeliveryBed"]
+[ext_resource type="PackedScene" path="res://tests/player_operations/art/DispatchYard.glb" id="DispatchYard"]
+[ext_resource type="PackedScene" path="res://tests/player_operations/art/Carrier.glb" id="Carrier"]
+[ext_resource type="PackedScene" path="res://tests/player_operations/art/Hen.glb" id="Hen"]
+[ext_resource type="PackedScene" path="res://tests/player_operations/art/GelApplicator.glb" id="GelApplicator"]
 
-[sub_resource type="StandardMaterial3D" id="steel"]
-albedo_color = Color(0.2000, 0.3529, 0.4353, 1)
+[sub_resource type="ProceduralSkyMaterial" id="Atmosphere"]
+sky_top_color = Color(0.40, 0.66, 0.75, 1)
+sky_horizon_color = Color(0.92, 0.86, 0.72, 1)
+ground_horizon_color = Color(0.92, 0.86, 0.72, 1)
+ground_bottom_color = Color(0.38, 0.44, 0.41, 1)
+sun_angle_max = 5.0
 
-[sub_resource type="StandardMaterial3D" id="wood"]
-albedo_color = Color(0.7176, 0.4863, 0.2275, 1)
-
-[sub_resource type="StandardMaterial3D" id="feather"]
-albedo_color = Color(0.9529, 0.8745, 0.6000, 1)
-
-[sub_resource type="StandardMaterial3D" id="comb"]
-albedo_color = Color(0.7804, 0.2941, 0.2706, 1)
-
-[sub_resource type="StandardMaterial3D" id="gun"]
-albedo_color = Color(0.1608, 0.5373, 0.5020, 1)
+[sub_resource type="Sky" id="Daylight"]
+sky_material = SubResource("Atmosphere")
 
 [sub_resource type="Environment" id="Sky"]
-background_mode = 1
+sky = SubResource("Daylight")
+background_mode = 2
 background_color = Color(0.48, 0.60, 0.66, 1)
 ambient_light_source = 2
 ambient_light_color = Color(0.78, 0.85, 0.91, 1)
-ambient_light_energy = 0.55
+ambient_light_energy = 0.46
 tonemap_mode = 2
+tonemap_exposure = 0.81
+
+[sub_resource type="StandardMaterial3D" id="yard"]
+albedo_color = Color(0.34, 0.37, 0.36, 1)
+roughness = 0.78
 
 [sub_resource type="BoxMesh" id="MeshYard"]
 material = SubResource("yard")
@@ -36,104 +41,45 @@ size = Vector3(40, 0.2, 40)
 [sub_resource type="BoxShape3D" id="ShapeYard"]
 size = Vector3(40, 0.2, 40)
 
-[sub_resource type="BoxMesh" id="MeshDeck"]
-material = SubResource("steel")
-size = Vector3(2.9, 0.08, 5.8)
-
 [sub_resource type="BoxShape3D" id="ShapeDeck"]
 size = Vector3(2.9, 0.08, 5.8)
 
-[sub_resource type="BoxMesh" id="MeshLeft"]
-material = SubResource("steel")
-size = Vector3(0.12, 1.5, 5.8)
-
 [sub_resource type="BoxShape3D" id="ShapeLeft"]
-size = Vector3(0.12, 1.5, 5.8)
-
-[sub_resource type="BoxMesh" id="MeshRight"]
-material = SubResource("steel")
 size = Vector3(0.12, 1.5, 5.8)
 
 [sub_resource type="BoxShape3D" id="ShapeRight"]
 size = Vector3(0.12, 1.5, 5.8)
 
-[sub_resource type="BoxMesh" id="MeshBulkhead"]
-material = SubResource("steel")
-size = Vector3(2.9, 2.6, 0.12)
-
 [sub_resource type="BoxShape3D" id="ShapeBulkhead"]
 size = Vector3(2.9, 2.6, 0.12)
-
-[sub_resource type="BoxMesh" id="MeshCage"]
-material = SubResource("wood")
-size = Vector3(1.1, 0.96, 1)
 
 [sub_resource type="BoxShape3D" id="ShapeCage"]
 size = Vector3(1.1, 0.96, 1)
 
-[sub_resource type="BoxMesh" id="MeshBar0"]
-material = SubResource("steel")
-size = Vector3(0.04, 0.94, 0.013)
-
-[sub_resource type="BoxMesh" id="MeshBar1"]
-material = SubResource("steel")
-size = Vector3(0.04, 0.94, 0.013)
-
-[sub_resource type="BoxMesh" id="MeshBar2"]
-material = SubResource("steel")
-size = Vector3(0.04, 0.94, 0.013)
-
-[sub_resource type="BoxMesh" id="MeshBar3"]
-material = SubResource("steel")
-size = Vector3(0.04, 0.94, 0.013)
-
-[sub_resource type="BoxMesh" id="MeshBar4"]
-material = SubResource("steel")
-size = Vector3(0.04, 0.94, 0.013)
-
-[sub_resource type="BoxMesh" id="MeshBand0"]
-material = SubResource("steel")
-size = Vector3(1.1, 0.07, 0.02)
-
-[sub_resource type="BoxMesh" id="MeshBand1"]
-material = SubResource("steel")
-size = Vector3(1.1, 0.07, 0.02)
-
-[sub_resource type="BoxMesh" id="MeshChicken"]
-material = SubResource("feather")
-size = Vector3(0.44, 0.56, 0.44)
-
 [sub_resource type="BoxShape3D" id="ShapeChicken"]
 size = Vector3(0.44, 0.56, 0.44)
-
-[sub_resource type="BoxMesh" id="MeshComb"]
-material = SubResource("comb")
-size = Vector3(0.1, 0.14, 0.22)
-
-[sub_resource type="BoxMesh" id="MeshBeak"]
-material = SubResource("wood")
-size = Vector3(0.13, 0.08, 0.13)
-
-[sub_resource type="BoxMesh" id="MeshEye0"]
-material = SubResource("steel")
-size = Vector3(0.05, 0.05, 0.03)
-
-[sub_resource type="BoxMesh" id="MeshEye1"]
-material = SubResource("steel")
-size = Vector3(0.05, 0.05, 0.03)
 
 [sub_resource type="CapsuleShape3D" id="PlayerShape"]
 radius = 0.4
 height = 1.2
 
-[sub_resource type="CapsuleMesh" id="PlayerMesh"]
-radius = 0.4
-height = 1.2
-material = SubResource("gun")
+[sub_resource type="BoxShape3D" id="DepotCollision"]
+size = Vector3(21, 5.1, 2.2)
 
-[sub_resource type="BoxMesh" id="MeshGun"]
-material = SubResource("gun")
-size = Vector3(0.1, 0.12, 0.34)
+[sub_resource type="BoxShape3D" id="WestCollision"]
+size = Vector3(0.14, 1.08, 18)
+
+[sub_resource type="BoxShape3D" id="EastCollision"]
+size = Vector3(0.14, 1.08, 18)
+
+[sub_resource type="BoxShape3D" id="PalletLCollision"]
+size = Vector3(1.74, 0.8, 1.0)
+
+[sub_resource type="BoxShape3D" id="PalletRCollision"]
+size = Vector3(1.76, 0.8, 0.82)
+
+[sub_resource type="BoxShape3D" id="CabCollision"]
+size = Vector3(2.82, 2.29, 1.22)
 
 [node name="PlayerOperationsTest" type="Node3D"]
 script = ExtResource("lab")
@@ -142,8 +88,9 @@ script = ExtResource("lab")
 environment = SubResource("Sky")
 
 [node name="Sun" type="DirectionalLight3D" parent="."]
-rotation = Vector3(-0.92, -0.57, 0)
-light_energy = 0.85
+rotation = Vector3(-0.86, 0.66, 0)
+light_energy = 0.78
+light_color = Color(1, 0.91, 0.78, 1)
 shadow_enabled = true
 
 [node name="Yard" type="StaticBody3D" parent="."]
@@ -161,17 +108,11 @@ position = Vector3(0, 0.04, -4)
 [node name="Collider" type="CollisionShape3D" parent="Deck"]
 shape = SubResource("ShapeDeck")
 
-[node name="Visual" type="MeshInstance3D" parent="Deck"]
-mesh = SubResource("MeshDeck")
-
 [node name="Left" type="StaticBody3D" parent="."]
 position = Vector3(-1.42, 0.82, -4)
 
 [node name="Collider" type="CollisionShape3D" parent="Left"]
 shape = SubResource("ShapeLeft")
-
-[node name="Visual" type="MeshInstance3D" parent="Left"]
-mesh = SubResource("MeshLeft")
 
 [node name="Right" type="StaticBody3D" parent="."]
 position = Vector3(1.42, 0.82, -4)
@@ -179,17 +120,11 @@ position = Vector3(1.42, 0.82, -4)
 [node name="Collider" type="CollisionShape3D" parent="Right"]
 shape = SubResource("ShapeRight")
 
-[node name="Visual" type="MeshInstance3D" parent="Right"]
-mesh = SubResource("MeshRight")
-
 [node name="Bulkhead" type="StaticBody3D" parent="."]
 position = Vector3(0, 1.38, -6.84)
 
 [node name="Collider" type="CollisionShape3D" parent="Bulkhead"]
 shape = SubResource("ShapeBulkhead")
-
-[node name="Visual" type="MeshInstance3D" parent="Bulkhead"]
-mesh = SubResource("MeshBulkhead")
 
 [node name="Cage" type="StaticBody3D" parent="."]
 position = Vector3(0, 0.48, -0.6)
@@ -197,61 +132,11 @@ position = Vector3(0, 0.48, -0.6)
 [node name="Collider" type="CollisionShape3D" parent="Cage"]
 shape = SubResource("ShapeCage")
 
-[node name="Visual" type="MeshInstance3D" parent="Cage"]
-mesh = SubResource("MeshCage")
-
-[node name="Bar0" type="MeshInstance3D" parent="Cage"]
-position = Vector3(-0.48, 0, 0.505)
-mesh = SubResource("MeshBar0")
-
-[node name="Bar1" type="MeshInstance3D" parent="Cage"]
-position = Vector3(-0.24, 0, 0.505)
-mesh = SubResource("MeshBar1")
-
-[node name="Bar2" type="MeshInstance3D" parent="Cage"]
-position = Vector3(0, 0, 0.505)
-mesh = SubResource("MeshBar2")
-
-[node name="Bar3" type="MeshInstance3D" parent="Cage"]
-position = Vector3(0.24, 0, 0.505)
-mesh = SubResource("MeshBar3")
-
-[node name="Bar4" type="MeshInstance3D" parent="Cage"]
-position = Vector3(0.48, 0, 0.505)
-mesh = SubResource("MeshBar4")
-
-[node name="Band0" type="MeshInstance3D" parent="Cage"]
-position = Vector3(0, -0.42, 0.51)
-mesh = SubResource("MeshBand0")
-
-[node name="Band1" type="MeshInstance3D" parent="Cage"]
-position = Vector3(0, 0.42, 0.51)
-mesh = SubResource("MeshBand1")
-
 [node name="Chicken" type="StaticBody3D" parent="."]
 position = Vector3(1.05, 0.28, 0)
 
 [node name="Collider" type="CollisionShape3D" parent="Chicken"]
 shape = SubResource("ShapeChicken")
-
-[node name="Visual" type="MeshInstance3D" parent="Chicken"]
-mesh = SubResource("MeshChicken")
-
-[node name="Comb" type="MeshInstance3D" parent="Chicken"]
-position = Vector3(0, 0.29, 0)
-mesh = SubResource("MeshComb")
-
-[node name="Beak" type="MeshInstance3D" parent="Chicken"]
-position = Vector3(0, 0.08, 0.23)
-mesh = SubResource("MeshBeak")
-
-[node name="Eye0" type="MeshInstance3D" parent="Chicken"]
-position = Vector3(-0.13, 0.16, 0.22)
-mesh = SubResource("MeshEye0")
-
-[node name="Eye1" type="MeshInstance3D" parent="Chicken"]
-position = Vector3(0.13, 0.16, 0.22)
-mesh = SubResource("MeshEye1")
 
 [node name="Player" type="CharacterBody3D" parent="."]
 script = ExtResource("player")
@@ -260,11 +145,6 @@ script = ExtResource("player")
 position = Vector3(0, 0.6, 0)
 shape = SubResource("PlayerShape")
 
-[node name="Model" type="MeshInstance3D" parent="Player"]
-position = Vector3(0, 0.6, 0)
-mesh = SubResource("PlayerMesh")
-visible = false
-
 [node name="Eye" type="Node3D" parent="Player"]
 position = Vector3(0, 1.02, 0)
 
@@ -272,6 +152,74 @@ position = Vector3(0, 1.02, 0)
 current = true
 near = 0.04
 
-[node name="Gun" type="MeshInstance3D" parent="Player/Eye/Camera"]
-position = Vector3(0.25, -0.2, -0.48)
-mesh = SubResource("MeshGun")
+[node name="EnvironmentArt" parent="." instance=ExtResource("DispatchYard")]
+
+[node name="TruckArt" parent="." instance=ExtResource("DeliveryBed")]
+
+[node name="Visual" parent="Cage" instance=ExtResource("Carrier")]
+
+[node name="Visual" parent="Chicken" instance=ExtResource("Hen")]
+rotation = Vector3(0, -0.33, 0)
+
+[node name="Model" parent="Player" instance=ExtResource("Courier")]
+visible = false
+
+[node name="Gun" parent="Player/Eye/Camera" instance=ExtResource("GelApplicator")]
+position = Vector3(0.2, -0.15, -0.37)
+rotation = Vector3(0.08, 0.17, 0)
+
+[node name="CageHandler" type="StaticBody3D" parent="."]
+position = Vector3(-1.15, 0, -0.48)
+rotation = Vector3(0, 2.56, 0)
+
+[node name="Courier" parent="CageHandler" instance=ExtResource("Courier")]
+
+[node name="Collider" type="CollisionShape3D" parent="CageHandler"]
+position = Vector3(0, 0.60, 0)
+shape = SubResource("PlayerShape")
+
+[node name="HenHandler" type="StaticBody3D" parent="."]
+position = Vector3(1.6, 0, -1.0)
+rotation = Vector3(0, -2.7, 0)
+
+[node name="Courier" parent="HenHandler" instance=ExtResource("Courier")]
+
+[node name="Collider" type="CollisionShape3D" parent="HenHandler"]
+position = Vector3(0, 0.60, 0)
+shape = SubResource("PlayerShape")
+
+[node name="Depot" type="StaticBody3D" parent="."]
+position = Vector3(0, 2.55, -10.38)
+
+[node name="Collider" type="CollisionShape3D" parent="Depot"]
+shape = SubResource("DepotCollision")
+
+[node name="West" type="StaticBody3D" parent="."]
+position = Vector3(-10.8, 0.54, 1)
+
+[node name="Collider" type="CollisionShape3D" parent="West"]
+shape = SubResource("WestCollision")
+
+[node name="East" type="StaticBody3D" parent="."]
+position = Vector3(10.8, 0.54, 1)
+
+[node name="Collider" type="CollisionShape3D" parent="East"]
+shape = SubResource("EastCollision")
+
+[node name="PalletL" type="StaticBody3D" parent="."]
+position = Vector3(-4.45, 0.4, -3.1)
+
+[node name="Collider" type="CollisionShape3D" parent="PalletL"]
+shape = SubResource("PalletLCollision")
+
+[node name="PalletR" type="StaticBody3D" parent="."]
+position = Vector3(4.66, 0.4, -5)
+
+[node name="Collider" type="CollisionShape3D" parent="PalletR"]
+shape = SubResource("PalletRCollision")
+
+[node name="Cab" type="StaticBody3D" parent="."]
+position = Vector3(0, 1.18, -7.47)
+
+[node name="Collider" type="CollisionShape3D" parent="Cab"]
+shape = SubResource("CabCollision")

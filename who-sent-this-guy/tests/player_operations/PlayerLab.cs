@@ -10,7 +10,7 @@ public partial class PlayerLab : Node3D
 {
     private const ulong Cage = MockServices.Cage, Chicken = MockServices.Chicken;
     private readonly Dictionary<ulong, StaticBody3D> targets = new();
-    private readonly Label hud = new();
+    private Label mode = null!, grips = null!, inventory = null!, result = null!;
     private readonly HashSet<Key> keys = new();
     private PlayerBody player = null!;
     private PlayerOperations tools = null!;
@@ -29,17 +29,12 @@ public partial class PlayerLab : Node3D
         BindTarget(Chicken, GetNode<StaticBody3D>("Chicken"));
         var ui = new CanvasLayer();
         AddChild(ui);
-        var panel = new PanelContainer { Position = new(24, 22) };
-        panel.AddThemeStyleboxOverride("panel", new StyleBoxFlat { BgColor = new(0.04f, 0.08f, 0.10f, 0.9f),
-            BorderColor = Colors.Turquoise, BorderWidthLeft = 4, ContentMarginLeft = 15, ContentMarginRight = 15,
-            ContentMarginTop = 10, ContentMarginBottom = 10 });
-        ui.AddChild(panel);
-        panel.AddChild(hud);
-        hud.AddThemeFontSizeOverride("font_size", 20);
-        var sight = new Label { Text = "+", HorizontalAlignment = HorizontalAlignment.Center,
-            VerticalAlignment = VerticalAlignment.Center, MouseFilter = Control.MouseFilterEnum.Ignore };
-        ui.AddChild(sight);
-        sight.SetAnchorsAndOffsetsPreset(Control.LayoutPreset.FullRect);
+        var hud = GD.Load<PackedScene>("res://tests/player_operations/DispatchHud.tscn").Instantiate<Control>();
+        ui.AddChild(hud);
+        mode = hud.GetNode<Label>("Station/Mode");
+        grips = hud.GetNode<Label>("Team/Grips");
+        inventory = hud.GetNode<Label>("Tool/Inventory");
+        result = hud.GetNode<Label>("Tool/Result");
         verify = OS.GetCmdlineUserArgs().Contains("--verify");
         Input.MouseMode = Input.MouseModeEnum.Captured;
         Reset(Scenario.Normal);
@@ -54,7 +49,7 @@ public partial class PlayerLab : Node3D
         if (epoch > 0) { mock.GelStateChanged -= RenderBlocks; tools.Dispose(); }
         scenario = next;
         keys.Clear();
-        player.Position = new(0, 0.02f, 2);
+        player.Position = new(0, 0.02f, 2.8f);
         player.Velocity = Vector3.Zero;
         player.ResetView();
         targets[Cage].Position = new(0, 0.48f, -0.6f);
@@ -150,12 +145,20 @@ public partial class PlayerLab : Node3D
         if (tools.Held(Cage) is { } held)
             tools.MoveGrip(held, player.Camera.GlobalPosition + Direction * 1.6f, Quaternion.Identity);
         Aim();
-        player.Camera.GetNode<MeshInstance3D>("Gun").Visible = tools.Armed;
-        var grouped = mock.ReadParticipants(Cage).GroupBy(p => p.TargetEntityId)
-            .Select(g => $"{g.Key}: {string.Join(", ", g.Select(p => "P" + p.PlayerId))}");
-        hud.Text = $"PLAYER OPERATIONS    /    {scenario} mock\n{player.ReadActiveContext()}    {(tools.Armed ? "Gel gun" : "Hands")}    Target {hitId?.ToString() ?? "—"}\n" +
-            $"Gel  {tools.Gun.StoredUnits}/{tools.Gun.CapacityUnits}     rev {tools.Gun.GunRevision}     {tools.Feedback}\nGrips    {string.Join("    |    ", grouped)}\n\n" +
-            "WASD move   ·   Mouse aim   ·   V camera\nE grab / release   ·   Q equip   ·   F fire   ·   R recover\n1 reset   ·   2 full gun   ·   3 contested gel";
+        player.Camera.GetNode<Node3D>("Gun").Visible = tools.Armed && player.ReadActiveContext() == CameraContextKind.FirstPerson;
+        var participants = mock.ReadParticipants(Cage);
+        string Crew(ulong id) => string.Join(" + ", participants.Where(p => p.TargetEntityId == id).Select(p => "P" + p.PlayerId));
+        grips.Text = $"笼体 101    {Crew(Cage)}\n离笼鸡 102    {Crew(Chicken)}";
+        string view = player.ReadActiveContext() == CameraContextKind.FirstPerson ? "第一人称" : "第三人称";
+        string fixture = scenario switch { Scenario.FullGun => "满枪", Scenario.Contested => "抢收", _ => "普通" };
+        mode.Text = $"{fixture}模拟   /   {view}";
+        inventory.Text = $"{(tools.Armed ? "凝胶枪" : "空手")}    ·    {tools.Gun.StoredUnits} / {tools.Gun.CapacityUnits}";
+        string feedback = tools.Feedback switch
+        {
+            "Ready" => "就绪", "Fired" => "已发射", "Recovered" => "已回收",
+            "Release cargo first" => "请先松手", _ => tools.Feedback
+        };
+        result.Text = $"{feedback}    ·    目标 {hitId?.ToString() ?? "—"}    ·    v{tools.Gun.GunRevision}";
         if (verify) Verify(++frame);
     }
     private void Point(Vector3 target) { player.Camera.LookAt(target); Aim(); }
@@ -173,7 +176,7 @@ public partial class PlayerLab : Node3D
                 case 10: keys.Add(Key.W); break;
                 case 25:
                     keys.Remove(Key.W);
-                    Check(player.Position.Z < 1.5f, "walk");
+                    Check(player.Position.Z < 2.3f, "walk");
                     Act(Key.V); Check(player.ReadActiveContext() == CameraContextKind.ThirdPerson, "third person"); break;
                 case 50: Act(Key.V); Check(player.ReadActiveContext() == CameraContextKind.FirstPerson, "first person"); break;
                 case 70:
