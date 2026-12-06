@@ -21,7 +21,9 @@ public partial class PlayerLab : Node3D
     private Scenario scenario;
     private ulong? hitId;
     private Vector3 hitLocal;
-    private bool verify;
+    private bool verify, verifyMovement;
+    private float jumpBuffer;
+    private bool releaseSent;
     private int frame;
 
     public override void _Ready()
@@ -44,6 +46,8 @@ public partial class PlayerLab : Node3D
         inventory = hud.GetNode<Label>("Tool/Inventory");
         result = hud.GetNode<Label>("Tool/Result");
         verify = OS.GetCmdlineUserArgs().Contains("--verify");
+        verifyMovement = OS.GetCmdlineUserArgs().Contains("--verify-movement");
+        verify |= verifyMovement;
         if (!verify) Input.MouseMode = Input.MouseModeEnum.Captured;
         Reset(Scenario.Normal);
     }
@@ -56,7 +60,7 @@ public partial class PlayerLab : Node3D
     {
         if (epoch > 0) { mock.GelStateChanged -= RenderBlocks; tools.Dispose(); }
         scenario = next;
-        keys.Clear();
+        ClearMovementInput();
         player.Position = new(0, 0.02f, 2.8f);
         player.Velocity = Vector3.Zero;
         player.ResetView();
@@ -111,6 +115,8 @@ public partial class PlayerLab : Node3D
             case Key.Key1: Reset(Scenario.Normal); break;
             case Key.Key2: Reset(Scenario.FullGun); break;
             case Key.Key3: Reset(Scenario.Contested); break;
+            case Key.Key4: Reset(Scenario.HeavyCargo); break;
+            case Key.Space: jumpBuffer = 0.1f; releaseSent = false; break;
             case Key.V:
                 if (player.ReadActiveContext() == CameraContextKind.FirstPerson)
                     player.EnterContext("seat-preview", CameraContextKind.ThirdPerson, 0);
@@ -129,10 +135,10 @@ public partial class PlayerLab : Node3D
         {
             if (key.Pressed && key.Keycode == Key.Escape)
             {
-                keys.Clear();
+                ClearMovementInput();
                 Input.MouseMode = Input.MouseModeEnum.Visible;
             }
-            if (key.Pressed && Input.MouseMode == Input.MouseModeEnum.Captured) { keys.Add(key.Keycode); Act(key.Keycode); }
+            if (key.Pressed && Input.MouseMode == Input.MouseModeEnum.Captured) { if (keys.Add(key.Keycode)) Act(key.Keycode); }
             else keys.Remove(key.Keycode);
         }
         if (input is InputEventMouseButton { Pressed: true, ButtonIndex: MouseButton.Left })
@@ -145,15 +151,46 @@ public partial class PlayerLab : Node3D
     }
     public override void _Notification(int what)
     {
-        if (what == NotificationWMWindowFocusOut) keys.Clear();
+        if (what == NotificationWMWindowFocusOut && !verify) ClearMovementInput();
     }
+    private void ClearMovementInput()
+    {
+        keys.Clear();
+        jumpBuffer = 0;
+        releaseSent = false;
+    }
+
+    private float ConsumeJump(float delta, ref GripParticipant? grip)
+    {
+        if (jumpBuffer <= 0) return 0;
+        jumpBuffer -= delta;
+        if (!player.IsOnFloor()) return 0;
+        if (grip != null)
+        {
+            // The lab assigns the loose hen its own light mass. The snapshot describes the cage.
+            float? mass = grip.TargetEntityId == Chicken ? 2f : mock.ReadCargo(grip.CargoId)?.MassKg;
+            if (mass == null) return 0;
+            if (mass > 35f)
+            {
+                if (!releaseSent) tools.Release(grip);
+                releaseSent = true;
+                grip = tools.Held(grip.CargoId);
+                if (grip != null) return 0;
+            }
+        }
+        jumpBuffer = 0;
+        return grip == null ? PlayerBody.JumpSpeed : PlayerBody.CarryJumpSpeed;
+    }
+
     private int Down(Key k) => keys.Contains(k) ? 1 : 0;
     public override void _PhysicsProcess(double delta)
     {
         var localGrip = tools.Held(Cage);
+        float jumpSpeed = ConsumeJump((float)delta, ref localGrip);
         var localPose = localGrip != null ? CourierPose.HandPose.Carry
             : tools.Armed ? CourierPose.HandPose.Aim : CourierPose.HandPose.Free;
-        player.Move(new(Down(Key.D) - Down(Key.A), Down(Key.S) - Down(Key.W)), delta, localPose);
+        player.Move(new(Down(Key.D) - Down(Key.A), Down(Key.S) - Down(Key.W)), delta, localPose,
+            keys.Contains(Key.Shift), jumpSpeed);
         if (localGrip is { } held)
             tools.MoveGrip(held, player.Camera.GlobalPosition + Direction * 1.6f, Quaternion.Identity);
         Aim();
@@ -167,7 +204,7 @@ public partial class PlayerLab : Node3D
         string Crew(ulong id) => string.Join(" + ", participants.Where(p => p.TargetEntityId == id).Select(p => "P" + p.PlayerId));
         grips.Text = $"笼体 101    {Crew(Cage)}\n离笼鸡 102    {Crew(Chicken)}";
         string view = player.ReadActiveContext() == CameraContextKind.FirstPerson ? "第一人称" : "第三人称";
-        string fixture = scenario switch { Scenario.FullGun => "满枪", Scenario.Contested => "抢收", _ => "普通" };
+        string fixture = scenario switch { Scenario.FullGun => "满枪", Scenario.Contested => "抢收", Scenario.HeavyCargo => "重货", _ => "普通" };
         mode.Text = $"{fixture}模拟   /   {view}";
         string heldLabel = localGrip != null ? "抓持" : tools.Armed ? "凝胶枪" : "空手";
         inventory.Text = $"{heldLabel}    ·    {tools.Gun.StoredUnits} / {tools.Gun.CapacityUnits}";
@@ -177,7 +214,8 @@ public partial class PlayerLab : Node3D
             "Release cargo first" => "请先松手", _ => tools.Feedback
         };
         result.Text = $"{feedback}    ·    目标 {hitId?.ToString() ?? "—"}    ·    v{tools.Gun.GunRevision}";
-        if (verify) Verify(++frame);
+        if (verifyMovement) VerifyMovement(++frame);
+        else if (verify) Verify(++frame);
     }
     private void Point(Vector3 target) { player.Camera.LookAt(target); Aim(); }
     private static void Check(bool ok, string name)

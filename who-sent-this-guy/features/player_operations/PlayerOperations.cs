@@ -41,9 +41,11 @@ public sealed class PlayerOperations : IDisposable
     public void GrabOrRelease(ulong cargoId, ulong? target, Vector3 localPoint)
     {
         var held = Held(cargoId);
-        if (held != null) cargo.RequestRelease(nextKey(), cargoId, held.TargetEntityId);
+        if (held != null) Release(held);
         else if (!Armed && target.HasValue) cargo.RequestGrab(nextKey(), cargoId, localPoint, target);
     }
+    public void Release(GripParticipant grip) =>
+        cargo.RequestRelease(nextKey(), grip.CargoId, grip.TargetEntityId);
     public void MoveGrip(GripParticipant grip, Vector3 position, Quaternion orientation) =>
         cargo.SubmitGripTarget(nextKey(), grip.CargoId, position, orientation, grip.TargetEntityId);
 

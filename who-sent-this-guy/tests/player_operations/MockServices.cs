@@ -6,7 +6,7 @@ using Godot;
 
 namespace DeliveryGame.PlayerOperations.Tests;
 
-public enum Scenario { Normal, FullGun, Contested }
+public enum Scenario { Normal, FullGun, Contested, HeavyCargo }
 
 public sealed class MockServices : IPhysicsObjectService, IGelService
 {
@@ -18,6 +18,7 @@ public sealed class MockServices : IPhysicsObjectService, IGelService
     private readonly Dictionary<CommandKey, GelCommandResult> answers = new();
     private ulong serial, nextBlock = 700;
     private uint revision = 1;
+    private readonly float cageMass;
     private bool contested;
     private GelGunSnapshot gun;
     private StateStamp Stamp => new(Round, Engine.GetPhysicsFrames(), revision);
@@ -28,6 +29,7 @@ public sealed class MockServices : IPhysicsObjectService, IGelService
     public MockServices(uint round, Scenario scenario, Func<ulong, Node3D> entity)
     {
         Round = round;
+        cageMass = scenario == Scenario.HeavyCargo ? 60f : 10f;
         this.entity = entity;
         gun = new(11, Player, 3, scenario == Scenario.FullGun ? 3 : 2, 0, Colors.Turquoise, 1);
         contested = scenario == Scenario.Contested;
@@ -38,7 +40,7 @@ public sealed class MockServices : IPhysicsObjectService, IGelService
     private PoseState Pose(Vector3 pos) => new(pos, Quaternion.Identity, Vector3.Zero, Vector3.Zero, revision);
     public GripParticipant[] ReadParticipants(ulong cargoId) => grips.Where(g => g.CargoId == cargoId).ToArray();
     public CargoSnapshot? ReadCargo(ulong cargoId) => cargoId == Cage ?
-        new(Cage, "lab-cage", null, Stamp, Pose(entity(Cage).Position), 10, ReadParticipants(Cage),
+        new(Cage, "lab-cage", null, Stamp, Pose(entity(Cage).Position), cageMass, ReadParticipants(Cage),
             Array.Empty<ulong>(), 1, new ChickenCondition(Chicken, false, Pose(entity(Chicken).Position), true, 1),
             1, CargoStatus.Pending) : null;
 
