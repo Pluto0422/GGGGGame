@@ -44,7 +44,7 @@ public partial class PlayerLab : Node3D
         inventory = hud.GetNode<Label>("Tool/Inventory");
         result = hud.GetNode<Label>("Tool/Result");
         verify = OS.GetCmdlineUserArgs().Contains("--verify");
-        Input.MouseMode = Input.MouseModeEnum.Captured;
+        if (!verify) Input.MouseMode = Input.MouseModeEnum.Captured;
         Reset(Scenario.Normal);
     }
     private void BindTarget(ulong id, StaticBody3D node)
@@ -124,6 +124,7 @@ public partial class PlayerLab : Node3D
     }
     public override void _UnhandledInput(InputEvent input)
     {
+        if (verify) return;
         if (input is InputEventKey { Echo: false } key)
         {
             if (key.Pressed && key.Keycode == Key.Escape)
@@ -139,7 +140,7 @@ public partial class PlayerLab : Node3D
             if (Input.MouseMode == Input.MouseModeEnum.Visible) Input.MouseMode = Input.MouseModeEnum.Captured;
             else Act(Key.F);
         }
-        if (input is InputEventMouseMotion motion && Input.MouseMode == Input.MouseModeEnum.Captured && !verify)
+        if (input is InputEventMouseMotion motion && Input.MouseMode == Input.MouseModeEnum.Captured)
             player.Look(motion.Relative);
     }
     public override void _Notification(int what)
@@ -168,7 +169,8 @@ public partial class PlayerLab : Node3D
         string view = player.ReadActiveContext() == CameraContextKind.FirstPerson ? "第一人称" : "第三人称";
         string fixture = scenario switch { Scenario.FullGun => "满枪", Scenario.Contested => "抢收", _ => "普通" };
         mode.Text = $"{fixture}模拟   /   {view}";
-        inventory.Text = $"{(tools.Armed ? "凝胶枪" : "空手")}    ·    {tools.Gun.StoredUnits} / {tools.Gun.CapacityUnits}";
+        string heldLabel = localGrip != null ? "抓持" : tools.Armed ? "凝胶枪" : "空手";
+        inventory.Text = $"{heldLabel}    ·    {tools.Gun.StoredUnits} / {tools.Gun.CapacityUnits}";
         string feedback = tools.Feedback switch
         {
             "Ready" => "就绪", "Fired" => "已发射", "Recovered" => "已回收",
@@ -206,7 +208,7 @@ public partial class PlayerLab : Node3D
                     var rightGlove = player.Model.GetNode<Node3D>("ShoulderRight/HandRight");
                     Check(player.Model.ToLocal(leftGlove.GlobalPosition).Z < -0.12f
                         && player.Model.ToLocal(rightGlove.GlobalPosition).Z < -0.12f
-                        && !player.Model.ToolSocket.IsVisibleInTree(), "confirmed two-hand carry pose");
+                        && !player.Model.ToolSocket.IsVisibleInTree() && inventory.Text.StartsWith("抓持"), "confirmed two-hand carry pose");
                     break;
                 case 113: Act(Key.V); break;
                 case 120: Act(Key.E); Check(tools.Held(Cage) == null && mock.ReadParticipants(Cage).Length == 2, "release local only"); Act(Key.Q); break;
@@ -247,6 +249,6 @@ public partial class PlayerLab : Node3D
     {
         tools?.Dispose();
         if (mock != null) mock.GelStateChanged -= RenderBlocks;
-        Input.MouseMode = Input.MouseModeEnum.Visible;
+        if (!verify) Input.MouseMode = Input.MouseModeEnum.Visible;
     }
 }
