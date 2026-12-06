@@ -6,12 +6,12 @@ Start Normal, round 1
 PASS walk
 PASS third person
 PASS first person
-Grab CommandKey { RoundEpoch = 1, PlayerId = 1, RequestId = 1, InputTick = 70 } cargo=101 entity=101 local=(0.3083018, 0.10188678, 0.5000001) accepted=True
+Grab CommandKey { RoundEpoch = 1, PlayerId = 1, RequestId = 1, InputTick = 70 } cargo=101 entity=101 local=(0.30399996, 0.10805288, 0.5000001) accepted=True
 PASS 101=P2,P1 102=P3
 PASS confirmed two-hand carry pose
 Release CommandKey { RoundEpoch = 1, PlayerId = 1, RequestId = 52, InputTick = 120 } cargo=101 entity=101
 PASS release local only
-GelFireRequest { Key = CommandKey { RoundEpoch = 1, PlayerId = 1, RequestId = 53, InputTick = 135 }, GunId = 11, AimOriginWorldM = (0, 1.0204672, 2.0500007), AimDirectionWorld = (0.10178584, -0.19863315, -0.9747741), TargetEntityId = 101, HitLocalPointM = (0.24779001, 0.10188681, 0.5), ExpectedGunRevision = 1 }
+GelFireRequest { Key = CommandKey { RoundEpoch = 1, PlayerId = 1, RequestId = 53, InputTick = 135 }, GunId = 11, AimOriginWorldM = (0, 1.0197926, 1.8999997), AimDirectionWorld = (0.10970296, -0.2099546, -0.9715371), TargetEntityId = 101, HitLocalPointM = (0.24354155, 0.10805279, 0.5000001), ExpectedGunRevision = 1 }
 Confirmed CommandKey { RoundEpoch = 1, PlayerId = 1, RequestId = 53, InputTick = 135 } code=Accepted gel=702 gun=11 rev=2 stock=1/3
 PASS fire
 PASS first-person tool only
