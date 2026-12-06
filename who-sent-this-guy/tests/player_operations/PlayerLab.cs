@@ -11,6 +11,7 @@ public partial class PlayerLab : Node3D
     private const ulong Cage = MockServices.Cage, Chicken = MockServices.Chicken;
     private readonly Dictionary<ulong, StaticBody3D> targets = new();
     private Label mode = null!, grips = null!, inventory = null!, result = null!;
+    private PlayerViewSettings viewSettings = null!;
     private Label hints = null!;
     private string controlsHint = "";
     private Vector2? lastPointer;
@@ -25,6 +26,7 @@ public partial class PlayerLab : Node3D
     private Scenario scenario;
     private ulong? hitId;
     private Vector3 hitLocal;
+    private PhysicsRayQueryParameters3D aimRay = null!;
     private bool verify, verifyMovement;
     private float jumpBuffer;
     private bool releaseSent;
@@ -33,6 +35,7 @@ public partial class PlayerLab : Node3D
     public override void _Ready()
     {
         player = GetNode<PlayerBody>("Player");
+        aimRay = new() { Exclude = new() { player.GetRid() } };
         viewGun = player.Camera.GetNode<Node3D>("Gun");
         var heldGun = (Node3D)viewGun.Duplicate();
         heldGun.Transform = Transform3D.Identity;
@@ -54,6 +57,8 @@ public partial class PlayerLab : Node3D
         verify = OS.GetCmdlineUserArgs().Contains("--verify");
         verifyMovement = OS.GetCmdlineUserArgs().Contains("--verify-movement");
         verify |= verifyMovement;
+        viewSettings = hud.GetNode<PlayerViewSettings>("ViewSettings");
+        viewSettings.Initialize(player, GetNode<DirectionalLight3D>("Sun"), () => SetMouseLook(true));
         if (!verify) SetMouseLook(GetWindow().HasFocus());
         Reset(Scenario.Normal);
     }
@@ -106,9 +111,9 @@ public partial class PlayerLab : Node3D
     private void Aim()
     {
         var origin = player.Camera.GlobalPosition;
-        var ray = PhysicsRayQueryParameters3D.Create(origin, origin + Direction * 5);
-        ray.Exclude = new() { player.GetRid() };
-        var hit = GetWorld3D().DirectSpaceState.IntersectRay(ray);
+        aimRay.From = origin;
+        aimRay.To = origin + Direction * 5;
+        using var hit = GetWorld3D().DirectSpaceState.IntersectRay(aimRay);
         hitId = null;
         if (hit.Count == 0 || hit["collider"].AsGodotObject() is not Node3D node || !node.HasMeta("entity")) return;
         hitId = node.GetMeta("entity").AsUInt64();
@@ -138,7 +143,8 @@ public partial class PlayerLab : Node3D
     {
         Input.MouseMode = active ? Input.MouseModeEnum.ConfinedHidden : Input.MouseModeEnum.Visible;
         lastPointer = null;
-        hints.Text = active ? controlsHint : "单击游戏画面继续鼠标环顾";
+        viewSettings.Visible = !active;
+        hints.Text = active ? controlsHint : "单击场景或按 Esc 返回游戏";
         if (!active) ClearMovementInput();
     }
 
@@ -170,7 +176,7 @@ public partial class PlayerLab : Node3D
         {
             if (key.Pressed && key.Keycode == Key.Escape)
             {
-                SetMouseLook(false);
+                SetMouseLook(!Looking);
                 return;
             }
             if (key.Pressed && Looking) { if (keys.Add(key.Keycode)) Act(key.Keycode); }
@@ -318,6 +324,7 @@ public partial class PlayerLab : Node3D
     }
     public override void _ExitTree()
     {
+        aimRay?.Dispose();
         tools?.Dispose();
         if (mock != null) mock.GelStateChanged -= RenderBlocks;
         if (!verify) Input.MouseMode = Input.MouseModeEnum.Visible;

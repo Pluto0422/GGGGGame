@@ -52,7 +52,13 @@ func run() -> void:
     var lab := LAB.instantiate()
     root.add_child(lab)
     await process_frame
-    key(KEY_ESCAPE)
+    if Input.mouse_mode != Input.MOUSE_MODE_VISIBLE:
+        key(KEY_ESCAPE)
+    var settings: Panel = lab.find_child("ViewSettings", true, false)
+    var slider: HSlider = settings.get_node("Options/Sensitivity")
+    var saved_multiplier := slider.value
+    check(settings.visible, "Esc exposes sensitivity controls")
+    slider.value = 1.50
     click_game()
     var player: Node3D = lab.get_node("Player")
     var eye: Node3D = player.get_node("Eye")
@@ -62,13 +68,14 @@ func run() -> void:
     var start_yaw := player.rotation.y
     var start_pitch := eye.rotation.x
     motion(Vector2(80, -40))
-    check(is_equal_approx(player.rotation.y, start_yaw - 0.2) and is_equal_approx(eye.rotation.x, start_pitch + 0.1),
-        "first person uses physical horizontal and vertical mouse travel")
+    check(is_equal_approx(player.rotation.y, start_yaw - 0.3) and is_equal_approx(eye.rotation.x, start_pitch + 0.15),
+        "1.50x scales physical mouse travel on both axes")
     key(KEY_V)
     var before := camera.global_position
     motion(Vector2(-80, 40))
     check(before.distance_to(camera.global_position) > 0.2 and is_equal_approx(player.rotation.y, start_yaw)
         and is_equal_approx(eye.rotation.x, start_pitch), "third person orbits the player in both axes")
+    slider.value = 1.0
     sweep_pitch(-50, 16)
     check(is_equal_approx(eye.rotation.x, 1.35) and camera.global_position.y > player.global_position.y + 0.14,
         "upward follow view stays above the player's feet")
@@ -90,5 +97,6 @@ func run() -> void:
     paused = camera.global_basis
     motion(Vector2(100, -40))
     check(Input.mouse_mode == Input.MOUSE_MODE_VISIBLE and camera.global_basis.is_equal_approx(paused), "focus loss releases mouse")
+    slider.value = saved_multiplier
     if not failed: print("MOUSE LOOK PASS")
     quit(1 if failed else 0)

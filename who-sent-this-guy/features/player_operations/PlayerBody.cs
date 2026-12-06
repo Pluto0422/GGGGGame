@@ -5,13 +5,15 @@ namespace DeliveryGame.PlayerOperations;
 
 public partial class PlayerBody : CharacterBody3D, ICameraContextService
 {
-    public Camera3D Camera => GetNode<Camera3D>("Eye/Camera");
-    private Node3D Eye => GetNode<Node3D>("Eye");
+    public Camera3D Camera { get; private set; } = null!;
+    private Node3D Eye = null!;
     public CourierPose Model { get; private set; } = null!;
     private string? context;
 
     public override void _Ready()
     {
+        Eye = GetNode<Node3D>("Eye");
+        Camera = Eye.GetNode<Camera3D>("Camera");
         Model = GetNode<CourierPose>("Model");
     }
     [Export(PropertyHint.Range, "0.0005,0.01,0.0001")]

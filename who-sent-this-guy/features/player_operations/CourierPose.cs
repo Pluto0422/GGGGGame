@@ -10,6 +10,7 @@ public partial class CourierPose : Node3D
     public Node3D ToolSocket { get; private set; } = null!;
     private float stride, swing, carry, aim, airborneBlend, landing;
     private Vector2 lean;
+    private HandPose? restingPose;
 
     public override void _Ready()
     {
@@ -24,12 +25,15 @@ public partial class CourierPose : Node3D
     {
         stride = swing = carry = aim = airborneBlend = landing = 0;
         lean = Vector2.Zero;
+        restingPose = null;
         UpdatePose(0, 0, HandPose.Free);
     }
 
     public void UpdatePose(float speed, float delta, HandPose hands, Vector2 localMotion = default,
         bool airborne = false, float impactSpeed = 0)
     {
+        bool standingStill = speed == 0 && !airborne && impactSpeed == 0 && localMotion == Vector2.Zero;
+        if (standingStill && restingPose == hands) return;
         float groundSpeed = airborne ? 0 : speed;
         stride = Mathf.PosMod(stride + Mathf.Min(groundSpeed * 4.4f, 17f) * delta, Mathf.Tau);
         airborneBlend = Mathf.MoveToward(airborneBlend, airborne ? 1 : 0, 9f * delta);
@@ -38,6 +42,9 @@ public partial class CourierPose : Node3D
         swing = Mathf.MoveToward(swing, Mathf.Clamp(groundSpeed / 4f, 0, 1), 6f * delta);
         carry = Mathf.MoveToward(carry, hands == HandPose.Carry ? 1 : 0, 8f * delta);
         aim = Mathf.MoveToward(aim, hands == HandPose.Aim ? 1 : 0, 8f * delta);
+        bool settled = swing == 0 && airborneBlend == 0 && landing == 0 && lean == Vector2.Zero
+            && carry == (hands == HandPose.Carry ? 1 : 0) && aim == (hands == HandPose.Aim ? 1 : 0);
+        restingPose = standingStill && settled ? hands : null;
         float step = Mathf.Sin(stride) * swing * (1 - airborneBlend);
         Vector2 direction = lean.Normalized();
         float forwardStep = -direction.Y * step;
