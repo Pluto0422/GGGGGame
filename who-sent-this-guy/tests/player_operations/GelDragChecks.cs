@@ -42,7 +42,9 @@ public partial class PlayerLab
                     Point(player.Camera.GlobalPosition + Vector3.Up + Vector3.Back);
                     Act(Key.F);
                     Check(tools.Gun.StoredUnits == 2 && tools.Held(Cage) == null, "miss leaves stock and grips unchanged");
-                    Point(cageStart + Vector3.Right * 0.4f);
+                    player.ResetView();
+                    Aim();
+                    Check(hitId == 701, "spawn crosshair hits the existing cage patch");
                     Act(Key.F);
                     Check(tools.DragGel(tools.Held(Cage)) == 702 && tools.Held(Cage)?.TargetEntityId == Cage,
                         "confirmed shot attaches to actual cage hit");
@@ -58,10 +60,12 @@ public partial class PlayerLab
                     break;
                 case 50:
                     var travel = player.GlobalPosition - playerStart;
+                    var cageTravel = targets[Cage].GlobalPosition - cageStart;
+                    var lag = (travel - cageTravel).Length();
                     Check(travel.Length() > 1 && Mathf.IsEqualApprox(player.Velocity.Length(), 3)
-                        && (targets[Cage].GlobalPosition - cageStart).DistanceTo(travel) < 0.002f,
+                        && cageTravel.Dot(travel.Normalized()) > 0.9f && lag is > 0.2f and < 0.45f && gelStrand.Visible,
                         "cage follows player at carrying speed across camera switch");
-                    Check((targets[702].GlobalPosition - gelStart).DistanceTo(travel) < 0.002f
+                    Check((targets[702].GlobalPosition - gelStart).DistanceTo(cageTravel) < 0.002f
                         && mock.ReadGelState().Blocks.Single(b => b.GelId == 702).Pose.PositionM.DistanceTo(targets[702].GlobalPosition) < 0.001f
                         && targets[Chicken].GlobalPosition.IsEqualApprox(chickenStart),
                         "attached gel follows cage and loose chicken stays put");
@@ -74,7 +78,7 @@ public partial class PlayerLab
                         && tools.Gun.StoredUnits == 1, "E detaches only local player and keeps gun and stock");
                     break;
                 case 72:
-                    Check(player.GlobalPosition.DistanceTo(playerStart) > 0.5f && targets[Cage].GlobalPosition.IsEqualApprox(releasedAt),
+                    Check(!gelStrand.Visible && player.GlobalPosition.DistanceTo(playerStart) > 0.5f && targets[Cage].GlobalPosition.IsEqualApprox(releasedAt),
                         "released object stays at drop position while player walks away");
                     Reset(Scenario.Normal);
                     break;
@@ -86,7 +90,7 @@ public partial class PlayerLab
                     keys.Add(Key.D);
                     break;
                 case 97:
-                    Check(targets[Chicken].GlobalPosition.DistanceTo(chickenStart) > 0.4f
+                    Check(targets[Chicken].GlobalPosition.DistanceTo(chickenStart) > 0.2f
                         && targets[Cage].GlobalPosition.IsEqualApprox(cageStart), "only the struck chicken follows");
                     Point(targets[702].GlobalPosition);
                     Act(Key.R);

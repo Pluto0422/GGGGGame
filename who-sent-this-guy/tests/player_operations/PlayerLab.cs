@@ -18,7 +18,9 @@ public partial class PlayerLab : Node3D
     private bool Looking => Input.MouseMode == Input.MouseModeEnum.ConfinedHidden;
     private readonly HashSet<Key> keys = new();
     private PlayerBody player = null!;
-    private Node3D viewGun = null!;
+    private Node3D viewGun = null!, viewMuzzle = null!, handMuzzle = null!;
+    private MeshInstance3D gelStrand = null!;
+    private Node3D eye = null!;
     private CourierPose cageHandler = null!, henHandler = null!;
     private PlayerOperations tools = null!;
     private MockServices mock = null!;
@@ -38,10 +40,14 @@ public partial class PlayerLab : Node3D
     {
         player = GetNode<PlayerBody>("Player");
         aimRay = new() { Exclude = new() { player.GetRid() } };
+        eye = player.GetNode<Node3D>("Eye");
+        gelStrand = GetNode<MeshInstance3D>("GelStrand");
         viewGun = player.Camera.GetNode<Node3D>("Gun");
         var heldGun = (Node3D)viewGun.Duplicate();
         heldGun.Transform = Transform3D.Identity;
         player.Model.ToolSocket.AddChild(heldGun);
+        viewMuzzle = viewGun.GetNode<Node3D>("Muzzle");
+        handMuzzle = heldGun.GetNode<Node3D>("Muzzle");
         cageHandler = GetNode<CourierPose>("CageHandler/Courier");
         henHandler = GetNode<CourierPose>("HenHandler/Courier");
         BindTarget(Cage, GetNode<StaticBody3D>("Cage"));
@@ -74,6 +80,7 @@ public partial class PlayerLab : Node3D
     {
         if (epoch > 0) { mock.GelStateChanged -= RenderBlocks; tools.Dispose(); }
         anchorGel = null;
+        gelStrand.Hide();
         scenario = next;
         ClearMovementInput();
         player.Position = new(0, 0.02f, 2.8f);
@@ -117,13 +124,27 @@ public partial class PlayerLab : Node3D
     {
         var origin = player.Camera.GlobalPosition;
         aimRay.From = origin;
-        aimRay.To = origin + Direction * 5;
+        const float reach = 5f;
+        aimRay.To = origin + Direction * (reach + origin.DistanceTo(eye.GlobalPosition));
         using var hit = GetWorld3D().DirectSpaceState.IntersectRay(aimRay);
         hitId = null;
         if (hit.Count == 0 || hit["collider"].AsGodotObject() is not Node3D node || !node.HasMeta("entity")) return;
+        var point = hit["position"].AsVector3();
+        if (point.DistanceSquaredTo(eye.GlobalPosition) > reach * reach) return;
         hitId = node.GetMeta("entity").AsUInt64();
-        hitLocal = node.ToLocal(hit["position"].AsVector3());
+        hitLocal = node.ToLocal(point);
     }
+    // A gel patch is part of its host for grabs and shots, but remains individually recoverable.
+    private ulong? AimedCargo(out Vector3 point)
+    {
+        point = hitLocal;
+        if (hitId is Cage or Chicken) return hitId;
+        if (hitId is not ulong id || !targets.TryGetValue(id, out var patch)
+            || patch.GetParent() is not Node3D host || !host.HasMeta("entity")) return null;
+        point = host.ToLocal(patch.ToGlobal(hitLocal));
+        return host.GetMeta("entity").AsUInt64();
+    }
+
     private void Act(Key key)
     {
         switch (key)
@@ -138,9 +159,15 @@ public partial class PlayerLab : Node3D
                     player.EnterContext("seat-preview", CameraContextKind.ThirdPerson, 0);
                 else player.ExitContext("seat-preview");
                 break;
-            case Key.E: tools.GrabOrRelease(Cage, hitId is Cage or Chicken ? hitId : null, hitLocal); break;
+            case Key.E:
+                var grabTarget = AimedCargo(out var grabPoint);
+                tools.GrabOrRelease(Cage, grabTarget, grabPoint);
+                break;
             case Key.Q: tools.ToggleGun(Cage); break;
-            case Key.F when hitId is Cage or Chicken: tools.Fire(player.Camera.GlobalPosition, Direction, Cage, hitId.Value, hitLocal); break;
+            case Key.F:
+                if (AimedCargo(out var point) is ulong target)
+                    tools.Fire(player.Camera.GlobalPosition, Direction, Cage, target, point);
+                break;
             case Key.R when hitId > Chicken: tools.Recover(hitId.Value); break;
         }
     }
@@ -242,11 +269,17 @@ public partial class PlayerLab : Node3D
         if (localGrip is { } held && (gelId.HasValue || !tools.Armed))
         {
             var destination = gelId.HasValue ? player.ToGlobal(dragOffset) : player.Camera.GlobalPosition + Direction * 1.6f;
+            if (gelId.HasValue)
+            {
+                var current = targets[held.TargetEntityId].ToGlobal(held.LocalPointM);
+                destination = current.Lerp(destination, 1f - Mathf.Exp(-8f * (float)delta));
+            }
             tools.MoveGrip(held, destination, Quaternion.Identity);
         }
         Aim();
         float dt = (float)delta;
         viewGun.Visible = tools.Armed && player.ReadActiveContext() == CameraContextKind.FirstPerson;
+        ShowGelStrand(gelId);
         var participants = mock.ReadParticipants(Cage);
         cageHandler.UpdatePose(0, dt, participants.Any(p => p.PlayerId == 2 && p.TargetEntityId == Cage)
             ? CourierPose.HandPose.Carry : CourierPose.HandPose.Free);
@@ -269,6 +302,18 @@ public partial class PlayerLab : Node3D
         else if (verifyMovement) VerifyMovement(++frame);
         else if (verify) Verify(++frame);
     }
+    private void ShowGelStrand(ulong? gelId)
+    {
+        gelStrand.Visible = gelId.HasValue;
+        if (gelId is not ulong id) return;
+        var muzzle = viewGun.Visible ? viewMuzzle : handMuzzle;
+        var start = muzzle.GlobalPosition;
+        var span = targets[id].GlobalPosition - start;
+        if (span.LengthSquared() < 0.000001f) { gelStrand.Hide(); return; }
+        var basis = new Basis(new Quaternion(Vector3.Up, span.Normalized())).ScaledLocal(new(1, span.Length(), 1));
+        gelStrand.GlobalTransform = new(basis, start + span * 0.5f);
+    }
+
     private void Point(Vector3 target) { player.Camera.LookAt(target); Aim(); }
     private static void Check(bool ok, string name)
     {

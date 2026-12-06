@@ -81,8 +81,25 @@ size = Vector3(1.76, 0.8, 0.82)
 [sub_resource type="BoxShape3D" id="CabCollision"]
 size = Vector3(2.82, 2.29, 1.22)
 
+[sub_resource type="StandardMaterial3D" id="GelStrandMaterial"]
+shading_mode = 0
+albedo_color = Color(0.05, 1, 0.78, 1)
+
+[sub_resource type="CylinderMesh" id="GelStrandMesh"]
+material = SubResource("GelStrandMaterial")
+top_radius = 0.016
+bottom_radius = 0.016
+height = 1.0
+radial_segments = 8
+rings = 0
+
 [node name="PlayerOperationsTest" type="Node3D"]
 script = ExtResource("lab")
+
+[node name="GelStrand" type="MeshInstance3D" parent="."]
+visible = false
+cast_shadow = 0
+mesh = SubResource("GelStrandMesh")
 
 [node name="World" type="WorldEnvironment" parent="."]
 environment = SubResource("Sky")
@@ -167,6 +184,9 @@ visible = false
 [node name="Gun" parent="Player/Eye/Camera" instance=ExtResource("GelApplicator")]
 position = Vector3(0.2, -0.15, -0.37)
 rotation = Vector3(0.08, 0.17, 0)
+
+[node name="Muzzle" type="Marker3D" parent="Player/Eye/Camera/Gun"]
+position = Vector3(0, 0.02, -0.20)
 
 [node name="CageHandler" type="StaticBody3D" parent="."]
 position = Vector3(-1.15, 0, -0.48)
