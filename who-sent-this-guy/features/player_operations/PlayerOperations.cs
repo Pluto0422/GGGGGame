@@ -17,7 +17,8 @@ public sealed class PlayerOperations : IDisposable
     private GelStateSnapshot latestState;
     private Shot? pendingShot;
     private Tether? tether;
-    private ulong lastResponse;
+    private CommandKey? latestIntent;
+    private bool latestIntentFires;
 
     public ulong? DragGel(GripParticipant? grip) =>
         tether is { } t && grip?.CargoId == t.CargoId && grip.TargetEntityId == t.Target ? t.GelId : null;
@@ -46,7 +47,8 @@ public sealed class PlayerOperations : IDisposable
     {
         if (Held(cargoId) == null)
         {
-            CancelTether();
+            pendingShot = null;
+            EndTether(dissolve: true);
             Armed = !Armed;
         }
         else Feedback = "Release cargo first";
@@ -56,22 +58,26 @@ public sealed class PlayerOperations : IDisposable
         pendingShot = null;
         var held = Held(cargoId);
         if (held != null) Release(held);
-        else if (tether != null) CancelTether();
+        else if (tether != null) EndTether(dissolve: true);
         else if (!Armed && target.HasValue) cargo.RequestGrab(nextKey(), cargoId, localPoint, target);
     }
     public void Release(GripParticipant grip)
     {
         pendingShot = null;
-        if (DragGel(grip).HasValue) Feedback = "Detached";
-        tether = null;
-        cargo.RequestRelease(nextKey(), grip.CargoId, grip.TargetEntityId);
+        if (DragGel(grip).HasValue)
+        {
+            EndTether(dissolve: true);
+            Feedback = "Detached";
+        }
+        else cargo.RequestRelease(nextKey(), grip.CargoId, grip.TargetEntityId);
     }
-    private void CancelTether()
+    private void EndTether(bool dissolve)
     {
-        pendingShot = null;
         if (tether is not { } t) return;
         tether = null;
         cargo.RequestRelease(nextKey(), t.CargoId, t.Target);
+        if (dissolve)
+            gel.RequestRecoverGel(new(nextKey(), Gun.GunId, t.GelId, Gun.GunRevision));
     }
     public void MoveGrip(GripParticipant grip, Vector3 position, Quaternion orientation) =>
         cargo.SubmitGripTarget(nextKey(), grip.CargoId, position, orientation, grip.TargetEntityId);
@@ -81,14 +87,19 @@ public sealed class PlayerOperations : IDisposable
         if (!Armed) return;
         Feedback = "Firing...";
         var key = nextKey();
-        pendingShot = Held(cargoId) == null ? new(key, cargoId, target, point) : null;
+        pendingShot = new(key, cargoId, target, point);
+        latestIntent = key;
+        latestIntentFires = true;
         gel.RequestFireGel(new(key, Gun.GunId, origin, direction.Normalized(), target, point, Gun.GunRevision));
     }
     public void Recover(ulong target)
     {
         if (!Armed) return;
         Feedback = "Recovering...";
-        gel.RequestRecoverGel(new(nextKey(), Gun.GunId, target, Gun.GunRevision));
+        var key = nextKey();
+        latestIntent = key;
+        latestIntentFires = false;
+        gel.RequestRecoverGel(new(key, Gun.GunId, target, Gun.GunRevision));
     }
     private void StateChanged(GelStateSnapshot state)
     {
@@ -96,7 +107,7 @@ public sealed class PlayerOperations : IDisposable
         latestState = state;
         UpdateGun(state.Guns.FirstOrDefault(g => g.GunId == Gun.GunId));
         if (tether is { } t && GelRemoved(t.GelId, t.Revision))
-            CancelTether();
+            EndTether(dissolve: false);
     }
     private bool GelRemoved(ulong id, uint revision) =>
         latestState.Stamp.Revision >= revision && latestState.Blocks.All(b => b.GelId != id);
@@ -114,18 +125,19 @@ public sealed class PlayerOperations : IDisposable
         if (pendingShot is { } shot && shot.Key == key)
         {
             pendingShot = null;
-            if (Armed && result.Resolution.Code == ResultCode.Accepted && result.UnitsDelta < 0
+            if (Armed && result.Resolution.Code == ResultCode.Accepted
                 && result.GelId is ulong id && !GelRemoved(id, result.Resolution.Stamp.Revision)
-                && Held(shot.CargoId) == null)
+                && (Held(shot.CargoId) == null || tether != null))
             {
+                EndTether(dissolve: true);
                 tether = new(id, shot.CargoId, shot.Target, result.Resolution.Stamp.Revision);
                 cargo.RequestGrab(nextKey(), shot.CargoId, shot.Point, shot.Target);
             }
         }
-        if (key.RequestId <= lastResponse) return;
-        lastResponse = key.RequestId;
+        if (key != latestIntent) return;
+        latestIntent = null;
         Feedback = result.Resolution.Code == ResultCode.Accepted ?
-            (result.UnitsDelta < 0 ? "Fired" : "Recovered") : result.Resolution.Code.ToString();
+            (latestIntentFires ? "Fired" : "Recovered") : result.Resolution.Code.ToString();
     }
     public void Dispose()
     {

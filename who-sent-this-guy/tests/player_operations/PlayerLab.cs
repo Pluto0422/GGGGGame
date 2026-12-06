@@ -291,7 +291,7 @@ public partial class PlayerLab : Node3D
         string fixture = scenario switch { Scenario.FullGun => "满枪", Scenario.Contested => "抢收", Scenario.HeavyCargo => "重货", _ => "普通" };
         mode.Text = $"{fixture}模拟   /   {view}";
         string heldLabel = gelId.HasValue ? "拖动中 · E 脱离" : localGrip != null ? "抓持" : tools.Armed ? "凝胶枪" : "空手";
-        inventory.Text = $"{heldLabel}    ·    {tools.Gun.StoredUnits} / {tools.Gun.CapacityUnits}";
+        inventory.Text = $"{heldLabel}    ·    凝胶 ∞";
         string feedback = tools.Feedback switch
         {
             "Detached" => "已脱离", "Ready" => "就绪", "Fired" => "已发射", "Recovered" => "已回收",
@@ -349,7 +349,7 @@ public partial class PlayerLab : Node3D
                 case 120: Act(Key.E); Check(tools.Held(Cage) == null && mock.ReadParticipants(Cage).Length == 2, "release local only"); Act(Key.Q); break;
                 case 135:
                     Point(targets[Cage].Position + Vector3.Right * 0.3f); Act(Key.F);
-                    Check(tools.Feedback == "Fired" && tools.Gun.StoredUnits == 1 && targets.ContainsKey(702), "fire"); break;
+                    Check(tools.Feedback == "Fired" && tools.Gun.StoredUnits == 2 && targets.ContainsKey(702), "fire"); break;
                 case 148:
                     Check(viewGun.IsVisibleInTree() && !player.Model.ToolSocket.IsVisibleInTree(), "first-person tool only");
                     Act(Key.V);

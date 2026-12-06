@@ -12,27 +12,30 @@ Grab CommandKey { RoundEpoch = 1, PlayerId = 3, RequestId = 1, InputTick = 0 } c
 Start Normal, round 1
 PASS PersonD standing capsule 1.20 x 0.80 m and eye 1.02 m
 PASS miss leaves stock and grips unchanged
-GelFireRequest { Key = CommandKey { RoundEpoch = 1, PlayerId = 1, RequestId = 1, InputTick = 8 }, GunId = 11, AimOriginWorldM = (0, 1.0202639, 2.8), AimDirectionWorld = (0.11541291, -0.15588357, -0.9810098), TargetEntityId = 101, HitLocalPointM = (0.34117645, 0.07945064, 0.5000001), ExpectedGunRevision = 1 }
-Confirmed CommandKey { RoundEpoch = 1, PlayerId = 1, RequestId = 1, InputTick = 8 } code=Accepted gel=702 gun=11 rev=2 stock=1/3
-Grab CommandKey { RoundEpoch = 1, PlayerId = 1, RequestId = 2, InputTick = 8 } cargo=101 entity=101 local=(0.34117645, 0.07945064, 0.5000001) accepted=True
+PASS spawn crosshair hits the existing cage patch
+GelFireRequest { Key = CommandKey { RoundEpoch = 1, PlayerId = 1, RequestId = 1, InputTick = 8 }, GunId = 11, AimOriginWorldM = (0, 1.0202639, 2.8), AimDirectionWorld = (-0, -0.17902958, -0.9838437), TargetEntityId = 101, HitLocalPointM = (0, 0.052585512, 0.7199999), ExpectedGunRevision = 1 }
+Confirmed CommandKey { RoundEpoch = 1, PlayerId = 1, RequestId = 1, InputTick = 8 } code=Accepted gel=702 gun=11 rev=2 supply=unlimited
+Grab CommandKey { RoundEpoch = 1, PlayerId = 1, RequestId = 2, InputTick = 8 } cargo=101 entity=101 local=(0, 0.052585512, 0.7199999) accepted=True
 PASS confirmed shot attaches to actual cage hit
 PASS attach preserves initial distance
 PASS cage follows player at carrying speed across camera switch
 PASS attached gel follows cage and loose chicken stays put
 PASS release aimed at empty space
 Release CommandKey { RoundEpoch = 1, PlayerId = 1, RequestId = 45, InputTick = 50 } cargo=101 entity=101
-PASS E detaches only local player and keeps gun and stock
+GelRecoverRequest { Key = CommandKey { RoundEpoch = 1, PlayerId = 1, RequestId = 46, InputTick = 50 }, GunId = 11, TargetGelId = 702, ExpectedGunRevision = 2 }
+Confirmed CommandKey { RoundEpoch = 1, PlayerId = 1, RequestId = 46, InputTick = 50 } code=Accepted gel=702 gun=11 rev=3 supply=unlimited
+PASS E detaches the local player, dissolves their gel and preserves the original patch
 PASS released object stays at drop position while player walks away
 Grab CommandKey { RoundEpoch = 2, PlayerId = 2, RequestId = 1, InputTick = 0 } cargo=101 entity=101 local=(0, 0, 0) accepted=True
 Grab CommandKey { RoundEpoch = 2, PlayerId = 3, RequestId = 1, InputTick = 0 } cargo=101 entity=102 local=(0, 0, 0) accepted=True
 Start Normal, round 2
 GelFireRequest { Key = CommandKey { RoundEpoch = 2, PlayerId = 1, RequestId = 1, InputTick = 80 }, GunId = 11, AimOriginWorldM = (0, 1.0204687, 2.8), AimDirectionWorld = (0.3408302, -0.24035628, -0.9088805), TargetEntityId = 102, HitLocalPointM = (-0.0824998, 0.058179647, 0.22000003), ExpectedGunRevision = 1 }
-Confirmed CommandKey { RoundEpoch = 2, PlayerId = 1, RequestId = 1, InputTick = 80 } code=Accepted gel=702 gun=11 rev=2 stock=1/3
+Confirmed CommandKey { RoundEpoch = 2, PlayerId = 1, RequestId = 1, InputTick = 80 } code=Accepted gel=702 gun=11 rev=2 supply=unlimited
 Grab CommandKey { RoundEpoch = 2, PlayerId = 1, RequestId = 2, InputTick = 80 } cargo=101 entity=102 local=(-0.0824998, 0.058179647, 0.22000003) accepted=True
 PASS shot selects loose chicken separately from cage
 PASS only the struck chicken follows
 GelRecoverRequest { Key = CommandKey { RoundEpoch = 2, PlayerId = 1, RequestId = 20, InputTick = 97 }, GunId = 11, TargetGelId = 702, ExpectedGunRevision = 2 }
-Confirmed CommandKey { RoundEpoch = 2, PlayerId = 1, RequestId = 20, InputTick = 97 } code=Accepted gel=702 gun=11 rev=3 stock=2/3
+Confirmed CommandKey { RoundEpoch = 2, PlayerId = 1, RequestId = 20, InputTick = 97 } code=Accepted gel=702 gun=11 rev=3 supply=unlimited
 Release CommandKey { RoundEpoch = 2, PlayerId = 1, RequestId = 21, InputTick = 97 } cargo=101 entity=102
 PASS recovering the active gel detaches the chicken
 Grab CommandKey { RoundEpoch = 3, PlayerId = 2, RequestId = 1, InputTick = 0 } cargo=101 entity=101 local=(0, 0, 0) accepted=True
@@ -40,17 +43,105 @@ Grab CommandKey { RoundEpoch = 3, PlayerId = 3, RequestId = 1, InputTick = 0 } c
 Start Normal, round 3
 Grab CommandKey { RoundEpoch = 3, PlayerId = 4, RequestId = 1, InputTick = 0 } cargo=101 entity=101 local=(0, 0, 0) accepted=True
 GelFireRequest { Key = CommandKey { RoundEpoch = 3, PlayerId = 1, RequestId = 1, InputTick = 105 }, GunId = 11, AimOriginWorldM = (0, 1.0204687, 2.8), AimDirectionWorld = (0.115411855, -0.15594126, -0.9810008), TargetEntityId = 101, HitLocalPointM = (0.34117645, 0.07948068, 0.49999988), ExpectedGunRevision = 1 }
-Confirmed CommandKey { RoundEpoch = 3, PlayerId = 1, RequestId = 1, InputTick = 105 } code=Accepted gel=702 gun=11 rev=2 stock=1/3
+Confirmed CommandKey { RoundEpoch = 3, PlayerId = 1, RequestId = 1, InputTick = 105 } code=Accepted gel=702 gun=11 rev=2 supply=unlimited
 Grab CommandKey { RoundEpoch = 3, PlayerId = 1, RequestId = 2, InputTick = 105 } cargo=101 entity=101 local=(0.34117645, 0.07948068, 0.49999988) accepted=False
 PASS full target keeps other grips and cannot be towed
 Grab CommandKey { RoundEpoch = 4, PlayerId = 2, RequestId = 1, InputTick = 0 } cargo=101 entity=101 local=(0, 0, 0) accepted=True
 Grab CommandKey { RoundEpoch = 4, PlayerId = 3, RequestId = 1, InputTick = 0 } cargo=101 entity=102 local=(0, 0, 0) accepted=True
 Start Normal, round 4
 GelFireRequest { Key = CommandKey { RoundEpoch = 4, PlayerId = 1, RequestId = 1, InputTick = 132 }, GunId = 11, AimOriginWorldM = (0, 1.0204687, 2.8), AimDirectionWorld = (0.3408302, -0.24035628, -0.9088805), TargetEntityId = 102, HitLocalPointM = (-0.0824998, 0.058179647, 0.22000003), ExpectedGunRevision = 1 }
-Confirmed CommandKey { RoundEpoch = 4, PlayerId = 1, RequestId = 1, InputTick = 132 } code=Accepted gel=702 gun=11 rev=2 stock=1/3
+Confirmed CommandKey { RoundEpoch = 4, PlayerId = 1, RequestId = 1, InputTick = 132 } code=Accepted gel=702 gun=11 rev=2 supply=unlimited
 GelRecoverRequest { Key = CommandKey { RoundEpoch = 4, PlayerId = 1, RequestId = 2, InputTick = 132 }, GunId = 11, TargetGelId = 702, ExpectedGunRevision = 2 }
-Confirmed CommandKey { RoundEpoch = 4, PlayerId = 1, RequestId = 2, InputTick = 132 } code=Accepted gel=702 gun=11 rev=3 stock=2/3
+Confirmed CommandKey { RoundEpoch = 4, PlayerId = 1, RequestId = 2, InputTick = 132 } code=Accepted gel=702 gun=11 rev=3 supply=unlimited
 PASS late fire confirmation cannot reattach recovered gel
+Grab CommandKey { RoundEpoch = 5, PlayerId = 2, RequestId = 1, InputTick = 0 } cargo=101 entity=101 local=(0, 0, 0) accepted=True
+Grab CommandKey { RoundEpoch = 5, PlayerId = 3, RequestId = 1, InputTick = 0 } cargo=101 entity=102 local=(0, 0, 0) accepted=True
+Start Normal, round 5
+GelFireRequest { Key = CommandKey { RoundEpoch = 5, PlayerId = 1, RequestId = 1, InputTick = 140 }, GunId = 11, AimOriginWorldM = (0, 1.0204687, 2.8), AimDirectionWorld = (0.3408302, -0.24035628, -0.9088805), TargetEntityId = 102, HitLocalPointM = (-0.0824998, 0.058179647, 0.22000003), ExpectedGunRevision = 1 }
+Confirmed CommandKey { RoundEpoch = 5, PlayerId = 1, RequestId = 1, InputTick = 140 } code=Accepted gel=702 gun=11 rev=2 supply=unlimited
+Grab CommandKey { RoundEpoch = 5, PlayerId = 1, RequestId = 2, InputTick = 140 } cargo=101 entity=102 local=(-0.0824998, 0.058179647, 0.22000003) accepted=True
+PASS unlimited shot 1 leaves just the active gel and original patch
+GelFireRequest { Key = CommandKey { RoundEpoch = 5, PlayerId = 1, RequestId = 3, InputTick = 140 }, GunId = 11, AimOriginWorldM = (0, 1.0204687, 2.8), AimDirectionWorld = (0.3408302, -0.24035628, -0.9088805), TargetEntityId = 102, HitLocalPointM = (-0.0824998, 0.058179647, 0.22000003), ExpectedGunRevision = 2 }
+Confirmed CommandKey { RoundEpoch = 5, PlayerId = 1, RequestId = 3, InputTick = 140 } code=Accepted gel=703 gun=11 rev=3 supply=unlimited
+Release CommandKey { RoundEpoch = 5, PlayerId = 1, RequestId = 4, InputTick = 140 } cargo=101 entity=102
+GelRecoverRequest { Key = CommandKey { RoundEpoch = 5, PlayerId = 1, RequestId = 5, InputTick = 140 }, GunId = 11, TargetGelId = 702, ExpectedGunRevision = 3 }
+Confirmed CommandKey { RoundEpoch = 5, PlayerId = 1, RequestId = 5, InputTick = 140 } code=Accepted gel=702 gun=11 rev=4 supply=unlimited
+Grab CommandKey { RoundEpoch = 5, PlayerId = 1, RequestId = 6, InputTick = 140 } cargo=101 entity=102 local=(-0.0824998, 0.058179647, 0.22000003) accepted=True
+PASS unlimited shot 2 leaves just the active gel and original patch
+Release CommandKey { RoundEpoch = 5, PlayerId = 1, RequestId = 7, InputTick = 140 } cargo=101 entity=102
+GelRecoverRequest { Key = CommandKey { RoundEpoch = 5, PlayerId = 1, RequestId = 8, InputTick = 140 }, GunId = 11, TargetGelId = 703, ExpectedGunRevision = 4 }
+Confirmed CommandKey { RoundEpoch = 5, PlayerId = 1, RequestId = 8, InputTick = 140 } code=Accepted gel=703 gun=11 rev=5 supply=unlimited
+GelFireRequest { Key = CommandKey { RoundEpoch = 5, PlayerId = 1, RequestId = 9, InputTick = 140 }, GunId = 11, AimOriginWorldM = (0, 1.0204687, 2.8), AimDirectionWorld = (0.3408302, -0.24035628, -0.9088805), TargetEntityId = 102, HitLocalPointM = (-0.0824998, 0.058179647, 0.22000003), ExpectedGunRevision = 5 }
+Confirmed CommandKey { RoundEpoch = 5, PlayerId = 1, RequestId = 9, InputTick = 140 } code=Accepted gel=704 gun=11 rev=6 supply=unlimited
+Grab CommandKey { RoundEpoch = 5, PlayerId = 1, RequestId = 10, InputTick = 140 } cargo=101 entity=102 local=(-0.0824998, 0.058179647, 0.22000003) accepted=True
+PASS unlimited shot 3 leaves just the active gel and original patch
+GelFireRequest { Key = CommandKey { RoundEpoch = 5, PlayerId = 1, RequestId = 11, InputTick = 140 }, GunId = 11, AimOriginWorldM = (0, 1.0204687, 2.8), AimDirectionWorld = (0.3408302, -0.24035628, -0.9088805), TargetEntityId = 102, HitLocalPointM = (-0.0824998, 0.058179647, 0.22000003), ExpectedGunRevision = 6 }
+Confirmed CommandKey { RoundEpoch = 5, PlayerId = 1, RequestId = 11, InputTick = 140 } code=Accepted gel=705 gun=11 rev=7 supply=unlimited
+Release CommandKey { RoundEpoch = 5, PlayerId = 1, RequestId = 12, InputTick = 140 } cargo=101 entity=102
+GelRecoverRequest { Key = CommandKey { RoundEpoch = 5, PlayerId = 1, RequestId = 13, InputTick = 140 }, GunId = 11, TargetGelId = 704, ExpectedGunRevision = 7 }
+Confirmed CommandKey { RoundEpoch = 5, PlayerId = 1, RequestId = 13, InputTick = 140 } code=Accepted gel=704 gun=11 rev=8 supply=unlimited
+Grab CommandKey { RoundEpoch = 5, PlayerId = 1, RequestId = 14, InputTick = 140 } cargo=101 entity=102 local=(-0.0824998, 0.058179647, 0.22000003) accepted=True
+PASS unlimited shot 4 leaves just the active gel and original patch
+Release CommandKey { RoundEpoch = 5, PlayerId = 1, RequestId = 15, InputTick = 140 } cargo=101 entity=102
+GelRecoverRequest { Key = CommandKey { RoundEpoch = 5, PlayerId = 1, RequestId = 16, InputTick = 140 }, GunId = 11, TargetGelId = 705, ExpectedGunRevision = 8 }
+Confirmed CommandKey { RoundEpoch = 5, PlayerId = 1, RequestId = 16, InputTick = 140 } code=Accepted gel=705 gun=11 rev=9 supply=unlimited
+GelFireRequest { Key = CommandKey { RoundEpoch = 5, PlayerId = 1, RequestId = 17, InputTick = 140 }, GunId = 11, AimOriginWorldM = (0, 1.0204687, 2.8), AimDirectionWorld = (0.3408302, -0.24035628, -0.9088805), TargetEntityId = 102, HitLocalPointM = (-0.0824998, 0.058179647, 0.22000003), ExpectedGunRevision = 9 }
+Confirmed CommandKey { RoundEpoch = 5, PlayerId = 1, RequestId = 17, InputTick = 140 } code=Accepted gel=706 gun=11 rev=10 supply=unlimited
+Grab CommandKey { RoundEpoch = 5, PlayerId = 1, RequestId = 18, InputTick = 140 } cargo=101 entity=102 local=(-0.0824998, 0.058179647, 0.22000003) accepted=True
+PASS unlimited shot 5 leaves just the active gel and original patch
+GelFireRequest { Key = CommandKey { RoundEpoch = 5, PlayerId = 1, RequestId = 19, InputTick = 140 }, GunId = 11, AimOriginWorldM = (0, 1.0204687, 2.8), AimDirectionWorld = (0.3408302, -0.24035628, -0.9088805), TargetEntityId = 102, HitLocalPointM = (-0.0824998, 0.058179647, 0.22000003), ExpectedGunRevision = 10 }
+Confirmed CommandKey { RoundEpoch = 5, PlayerId = 1, RequestId = 19, InputTick = 140 } code=Accepted gel=707 gun=11 rev=11 supply=unlimited
+Release CommandKey { RoundEpoch = 5, PlayerId = 1, RequestId = 20, InputTick = 140 } cargo=101 entity=102
+GelRecoverRequest { Key = CommandKey { RoundEpoch = 5, PlayerId = 1, RequestId = 21, InputTick = 140 }, GunId = 11, TargetGelId = 706, ExpectedGunRevision = 11 }
+Confirmed CommandKey { RoundEpoch = 5, PlayerId = 1, RequestId = 21, InputTick = 140 } code=Accepted gel=706 gun=11 rev=12 supply=unlimited
+Grab CommandKey { RoundEpoch = 5, PlayerId = 1, RequestId = 22, InputTick = 140 } cargo=101 entity=102 local=(-0.0824998, 0.058179647, 0.22000003) accepted=True
+PASS unlimited shot 6 leaves just the active gel and original patch
+Release CommandKey { RoundEpoch = 5, PlayerId = 1, RequestId = 23, InputTick = 140 } cargo=101 entity=102
+GelRecoverRequest { Key = CommandKey { RoundEpoch = 5, PlayerId = 1, RequestId = 24, InputTick = 140 }, GunId = 11, TargetGelId = 707, ExpectedGunRevision = 12 }
+Confirmed CommandKey { RoundEpoch = 5, PlayerId = 1, RequestId = 24, InputTick = 140 } code=Accepted gel=707 gun=11 rev=13 supply=unlimited
+GelFireRequest { Key = CommandKey { RoundEpoch = 5, PlayerId = 1, RequestId = 25, InputTick = 140 }, GunId = 11, AimOriginWorldM = (0, 1.0204687, 2.8), AimDirectionWorld = (0.3408302, -0.24035628, -0.9088805), TargetEntityId = 102, HitLocalPointM = (-0.0824998, 0.058179647, 0.22000003), ExpectedGunRevision = 13 }
+Confirmed CommandKey { RoundEpoch = 5, PlayerId = 1, RequestId = 25, InputTick = 140 } code=Accepted gel=708 gun=11 rev=14 supply=unlimited
+Grab CommandKey { RoundEpoch = 5, PlayerId = 1, RequestId = 26, InputTick = 140 } cargo=101 entity=102 local=(-0.0824998, 0.058179647, 0.22000003) accepted=True
+PASS unlimited shot 7 leaves just the active gel and original patch
+GelFireRequest { Key = CommandKey { RoundEpoch = 5, PlayerId = 1, RequestId = 27, InputTick = 140 }, GunId = 11, AimOriginWorldM = (0, 1.0204687, 2.8), AimDirectionWorld = (0.3408302, -0.24035628, -0.9088805), TargetEntityId = 102, HitLocalPointM = (-0.0824998, 0.058179647, 0.22000003), ExpectedGunRevision = 14 }
+Confirmed CommandKey { RoundEpoch = 5, PlayerId = 1, RequestId = 27, InputTick = 140 } code=Accepted gel=709 gun=11 rev=15 supply=unlimited
+Release CommandKey { RoundEpoch = 5, PlayerId = 1, RequestId = 28, InputTick = 140 } cargo=101 entity=102
+GelRecoverRequest { Key = CommandKey { RoundEpoch = 5, PlayerId = 1, RequestId = 29, InputTick = 140 }, GunId = 11, TargetGelId = 708, ExpectedGunRevision = 15 }
+Confirmed CommandKey { RoundEpoch = 5, PlayerId = 1, RequestId = 29, InputTick = 140 } code=Accepted gel=708 gun=11 rev=16 supply=unlimited
+Grab CommandKey { RoundEpoch = 5, PlayerId = 1, RequestId = 30, InputTick = 140 } cargo=101 entity=102 local=(-0.0824998, 0.058179647, 0.22000003) accepted=True
+PASS unlimited shot 8 leaves just the active gel and original patch
+Release CommandKey { RoundEpoch = 5, PlayerId = 1, RequestId = 31, InputTick = 140 } cargo=101 entity=102
+GelRecoverRequest { Key = CommandKey { RoundEpoch = 5, PlayerId = 1, RequestId = 32, InputTick = 140 }, GunId = 11, TargetGelId = 709, ExpectedGunRevision = 16 }
+Confirmed CommandKey { RoundEpoch = 5, PlayerId = 1, RequestId = 32, InputTick = 140 } code=Accepted gel=709 gun=11 rev=17 supply=unlimited
+GelFireRequest { Key = CommandKey { RoundEpoch = 5, PlayerId = 1, RequestId = 33, InputTick = 140 }, GunId = 11, AimOriginWorldM = (0, 1.0204687, 2.8), AimDirectionWorld = (0.3408302, -0.24035628, -0.9088805), TargetEntityId = 102, HitLocalPointM = (-0.0824998, 0.058179647, 0.22000003), ExpectedGunRevision = 17 }
+Confirmed CommandKey { RoundEpoch = 5, PlayerId = 1, RequestId = 33, InputTick = 140 } code=Accepted gel=710 gun=11 rev=18 supply=unlimited
+Grab CommandKey { RoundEpoch = 5, PlayerId = 1, RequestId = 34, InputTick = 140 } cargo=101 entity=102 local=(-0.0824998, 0.058179647, 0.22000003) accepted=True
+PASS unlimited shot 9 leaves just the active gel and original patch
+GelFireRequest { Key = CommandKey { RoundEpoch = 5, PlayerId = 1, RequestId = 35, InputTick = 140 }, GunId = 11, AimOriginWorldM = (0, 1.0204687, 2.8), AimDirectionWorld = (0.3408302, -0.24035628, -0.9088805), TargetEntityId = 102, HitLocalPointM = (-0.0824998, 0.058179647, 0.22000003), ExpectedGunRevision = 18 }
+Confirmed CommandKey { RoundEpoch = 5, PlayerId = 1, RequestId = 35, InputTick = 140 } code=Accepted gel=711 gun=11 rev=19 supply=unlimited
+Release CommandKey { RoundEpoch = 5, PlayerId = 1, RequestId = 36, InputTick = 140 } cargo=101 entity=102
+GelRecoverRequest { Key = CommandKey { RoundEpoch = 5, PlayerId = 1, RequestId = 37, InputTick = 140 }, GunId = 11, TargetGelId = 710, ExpectedGunRevision = 19 }
+Confirmed CommandKey { RoundEpoch = 5, PlayerId = 1, RequestId = 37, InputTick = 140 } code=Accepted gel=710 gun=11 rev=20 supply=unlimited
+Grab CommandKey { RoundEpoch = 5, PlayerId = 1, RequestId = 38, InputTick = 140 } cargo=101 entity=102 local=(-0.0824998, 0.058179647, 0.22000003) accepted=True
+PASS unlimited shot 10 leaves just the active gel and original patch
+Release CommandKey { RoundEpoch = 5, PlayerId = 1, RequestId = 39, InputTick = 140 } cargo=101 entity=102
+GelRecoverRequest { Key = CommandKey { RoundEpoch = 5, PlayerId = 1, RequestId = 40, InputTick = 140 }, GunId = 11, TargetGelId = 711, ExpectedGunRevision = 20 }
+Confirmed CommandKey { RoundEpoch = 5, PlayerId = 1, RequestId = 40, InputTick = 140 } code=Accepted gel=711 gun=11 rev=21 supply=unlimited
+GelFireRequest { Key = CommandKey { RoundEpoch = 5, PlayerId = 1, RequestId = 41, InputTick = 140 }, GunId = 11, AimOriginWorldM = (0, 1.0204687, 2.8), AimDirectionWorld = (0.3408302, -0.24035628, -0.9088805), TargetEntityId = 102, HitLocalPointM = (-0.0824998, 0.058179647, 0.22000003), ExpectedGunRevision = 21 }
+Confirmed CommandKey { RoundEpoch = 5, PlayerId = 1, RequestId = 41, InputTick = 140 } code=Accepted gel=712 gun=11 rev=22 supply=unlimited
+Grab CommandKey { RoundEpoch = 5, PlayerId = 1, RequestId = 42, InputTick = 140 } cargo=101 entity=102 local=(-0.0824998, 0.058179647, 0.22000003) accepted=True
+PASS unlimited shot 11 leaves just the active gel and original patch
+GelFireRequest { Key = CommandKey { RoundEpoch = 5, PlayerId = 1, RequestId = 43, InputTick = 140 }, GunId = 11, AimOriginWorldM = (0, 1.0204687, 2.8), AimDirectionWorld = (0.3408302, -0.24035628, -0.9088805), TargetEntityId = 102, HitLocalPointM = (-0.0824998, 0.058179647, 0.22000003), ExpectedGunRevision = 22 }
+Confirmed CommandKey { RoundEpoch = 5, PlayerId = 1, RequestId = 43, InputTick = 140 } code=Accepted gel=713 gun=11 rev=23 supply=unlimited
+Release CommandKey { RoundEpoch = 5, PlayerId = 1, RequestId = 44, InputTick = 140 } cargo=101 entity=102
+GelRecoverRequest { Key = CommandKey { RoundEpoch = 5, PlayerId = 1, RequestId = 45, InputTick = 140 }, GunId = 11, TargetGelId = 712, ExpectedGunRevision = 23 }
+Confirmed CommandKey { RoundEpoch = 5, PlayerId = 1, RequestId = 45, InputTick = 140 } code=Accepted gel=712 gun=11 rev=24 supply=unlimited
+Grab CommandKey { RoundEpoch = 5, PlayerId = 1, RequestId = 46, InputTick = 140 } cargo=101 entity=102 local=(-0.0824998, 0.058179647, 0.22000003) accepted=True
+PASS unlimited shot 12 leaves just the active gel and original patch
+Release CommandKey { RoundEpoch = 5, PlayerId = 1, RequestId = 47, InputTick = 140 } cargo=101 entity=102
+GelRecoverRequest { Key = CommandKey { RoundEpoch = 5, PlayerId = 1, RequestId = 48, InputTick = 140 }, GunId = 11, TargetGelId = 713, ExpectedGunRevision = 24 }
+Confirmed CommandKey { RoundEpoch = 5, PlayerId = 1, RequestId = 48, InputTick = 140 } code=Accepted gel=713 gun=11 rev=25 supply=unlimited
+PASS unlimited HUD and no leftover gel, mesh or attachment after repeated detach
 GEL DRAG PASS
 
 godot --headless --fixed-fps 60 res://tests/player_operations/player_operations_test.tscn -- --verify → exit 0

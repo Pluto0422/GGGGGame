@@ -75,7 +75,8 @@ public partial class PlayerLab
                     releasedAt = targets[Cage].GlobalPosition;
                     playerStart = player.GlobalPosition;
                     Check(tools.Held(Cage) == null && tools.Armed && mock.ReadParticipants(Cage).Length == 2
-                        && tools.Gun.StoredUnits == 1, "E detaches only local player and keeps gun and stock");
+                        && !targets.ContainsKey(702) && targets.ContainsKey(701) && tools.Feedback == "Detached",
+                        "E detaches the local player, dissolves their gel and preserves the original patch");
                     break;
                 case 72:
                     Check(!gelStrand.Visible && player.GlobalPosition.DistanceTo(playerStart) > 0.5f && targets[Cage].GlobalPosition.IsEqualApprox(releasedAt),
@@ -106,7 +107,7 @@ public partial class PlayerLab
                     keys.Add(Key.A);
                     break;
                 case 125:
-                    Check(tools.Gun.StoredUnits == 1 && tools.Held(Cage) == null
+                    Check(targets.ContainsKey(702) && tools.Held(Cage) == null
                         && targets[Cage].GlobalPosition.IsEqualApprox(cageStart) && mock.ReadParticipants(Cage).Length == 3,
                         "full target keeps other grips and cannot be towed");
                     Reset(Scenario.Normal);
@@ -124,6 +125,24 @@ public partial class PlayerLab
                     Act(Key.F);
                     Check(tools.Held(Cage) == null && !targets.ContainsKey(702) && tools.Gun.StoredUnits == 2,
                         "late fire confirmation cannot reattach recovered gel");
+                    Reset(Scenario.Normal);
+                    break;
+                case 140:
+                    Act(Key.Q);
+                    Point(targets[Chicken].GlobalPosition);
+                    for (int i = 0; i < 12; i++)
+                    {
+                        Act(Key.F);
+                        var held = tools.Held(Cage);
+                        Check(held?.TargetEntityId == Chicken && tools.DragGel(held) == (ulong)(702 + i)
+                            && tools.Feedback == "Fired" && mock.ReadGelState().Blocks.Count == 2,
+                            $"unlimited shot {i + 1} leaves just the active gel and original patch");
+                        if (i % 2 == 1) Act(Key.E);
+                    }
+                    var remaining = mock.ReadGelState();
+                    Check(tools.Armed && tools.Held(Cage) == null && remaining.Blocks.Single().GelId == 701
+                        && remaining.Connections.Count == 1 && targets.Count == 3 && inventory.Text.Contains("∞"),
+                        "unlimited HUD and no leftover gel, mesh or attachment after repeated detach");
                     GD.Print("GEL DRAG PASS");
                     GetTree().Quit();
                     break;

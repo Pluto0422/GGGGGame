@@ -20,6 +20,7 @@ public sealed class MockServices : IPhysicsObjectService, IGelService
     private ulong serial, nextBlock = 700;
     private uint revision = 1;
     private readonly float cageMass;
+    private readonly bool simulateFullRecovery;
     private bool contested;
     private GelGunSnapshot gun;
     private StateStamp Stamp => new(Round, Engine.GetPhysicsFrames(), revision);
@@ -33,6 +34,7 @@ public sealed class MockServices : IPhysicsObjectService, IGelService
         cageMass = scenario == Scenario.HeavyCargo ? 60f : 10f;
         this.entity = entity;
         gun = new(11, Player, 3, scenario == Scenario.FullGun ? 3 : 2, 0, Colors.Turquoise, 1);
+        simulateFullRecovery = scenario == Scenario.FullGun;
         contested = scenario == Scenario.Contested;
         RequestGrab(new(round, 2, 1, 0), Cage, Vector3.Zero, Cage);
         RequestGrab(new(round, 3, 1, 0), Cage, Vector3.Zero, Chicken);
@@ -96,13 +98,13 @@ public sealed class MockServices : IPhysicsObjectService, IGelService
         key.RoundEpoch != Round ? ResultCode.InvalidRound :
         key.PlayerId != Player || gunId != gun.GunId ? ResultCode.InvalidActor :
         expected != gun.GunRevision ? ResultCode.StateChanged : ResultCode.Accepted;
-    private void Answer(CommandKey key, ResultCode code, ulong? id, int delta)
+    private void Answer(CommandKey key, ResultCode code, ulong? id)
     {
-        if (delta != 0) gun = gun with { StoredUnits = gun.StoredUnits + delta, GunRevision = gun.GunRevision + 1 };
+        if (code == ResultCode.Accepted) gun = gun with { GunRevision = gun.GunRevision + 1 };
         revision++;
-        var result = new GelCommandResult(new(key, code, id, Stamp, code.ToString()), id, gun, delta);
+        var result = new GelCommandResult(new(key, code, id, Stamp, code.ToString()), id, gun, 0);
         answers[key] = result;
-        GD.Print($"Confirmed {key} code={code} gel={id} gun={gun.GunId} rev={gun.GunRevision} stock={gun.StoredUnits}/{gun.CapacityUnits}");
+        GD.Print($"Confirmed {key} code={code} gel={id} gun={gun.GunId} rev={gun.GunRevision} supply=unlimited");
         GelStateChanged?.Invoke(ReadGelState());
         GelCommandResolved?.Invoke(result);
     }
@@ -111,7 +113,6 @@ public sealed class MockServices : IPhysicsObjectService, IGelService
         GD.Print(request);
         if (Replay(request.Key)) return;
         var code = Validate(request.Key, request.GunId, request.ExpectedGunRevision);
-        if (code == ResultCode.Accepted && gun.StoredUnits == 0) code = ResultCode.GelGunEmpty;
         if (code == ResultCode.Accepted && (request.TargetEntityId is not (Cage or Chicken) || request.HitLocalPointM == null))
             code = ResultCode.TargetMissing;
         ulong? id = null;
@@ -121,7 +122,7 @@ public sealed class MockServices : IPhysicsObjectService, IGelService
             var offset = entity(target).GlobalBasis.Inverse() * (request.AimDirectionWorld * 0.13f);
             id = AddBlock(target, request.HitLocalPointM!.Value - offset, gun.GunId, gun.Color);
         }
-        Answer(request.Key, code, id, id.HasValue ? -1 : 0);
+        Answer(request.Key, code, id);
     }
     public void RequestRecoverGel(GelRecoverRequest request)
     {
@@ -130,16 +131,18 @@ public sealed class MockServices : IPhysicsObjectService, IGelService
         var code = Validate(request.Key, request.GunId, request.ExpectedGunRevision);
         if (code == ResultCode.Accepted)
         {
-            if (contested) { blocks.Remove(request.TargetGelId); contested = false; }
+            // The two rejection fixtures simulate recovering a patch from the other gun.
+            bool foreign = blocks.TryGetValue(request.TargetGelId, out var block) && block.FiredByGunId != request.GunId;
+            if (contested && foreign) { blocks.Remove(request.TargetGelId); contested = false; }
             if (!blocks.ContainsKey(request.TargetGelId)) code = ResultCode.GelAlreadyRecovered;
-            else if (gun.StoredUnits == gun.CapacityUnits) code = ResultCode.GelGunFull;
+            else if (simulateFullRecovery && foreign) code = ResultCode.GelGunFull;
             else blocks.Remove(request.TargetGelId);
         }
         if (!blocks.ContainsKey(request.TargetGelId)) attachments.Remove(request.TargetGelId);
-        Answer(request.Key, code, request.TargetGelId, code == ResultCode.Accepted ? 1 : 0);
+        Answer(request.Key, code, request.TargetGelId);
     }
     public void RequestCancelGelRecovery(CommandKey key, ulong recoveryRequestId)
     {
-        if (!Replay(key)) Answer(key, ResultCode.Cancelled, null, 0);
+        if (!Replay(key)) Answer(key, ResultCode.Cancelled, null);
     }
 }
