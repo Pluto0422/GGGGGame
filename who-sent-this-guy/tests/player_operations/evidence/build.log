@@ -1,9 +1,9 @@
   Determining projects to restore...
-  Restored /workspace/work/preview-art/Who_sent_this_guy.csproj (in 354 ms).
-  Who_sent_this_guy -> /workspace/work/preview-art/.godot/mono/temp/bin/Debug/Who_sent_this_guy.dll
+  Restored /workspace/work/d-verified/Who_sent_this_guy.csproj (in 1.05 sec).
+  Who_sent_this_guy -> /workspace/work/d-verified/.godot/mono/temp/bin/Debug/Who_sent_this_guy.dll
 
 Build succeeded.
     0 Warning(s)
     0 Error(s)
 
-Time Elapsed 00:00:08.16
+Time Elapsed 00:00:17.39

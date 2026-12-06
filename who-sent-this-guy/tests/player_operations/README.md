@@ -12,7 +12,11 @@ godot res://tests/player_operations/player_operations_test.tscn
 
 ## 人物与场景
 
-配送员沿用 [尺寸验证场景](../../greybox/scale_validation.tscn) 的 `PersonD`，保留 1.20 米站高以及原有头身、五官与四肢比例。制服在此基础上增加帽檐、徽章和斜挎包。第一人称可以观察货笼和鸡旁的两名模拟队友。按 **V** 切到第三人称，再用 **WASD** 移动，可以看到自己走路时手臂和双腿的摆动。
+配送员沿用 [尺寸验证场景](../../greybox/scale_validation.tscn) 的 `PersonD` 比例。帽檐、发际线和肩袖构成角色轮廓，手套、袖口、工靴和后背邮包随对应部位移动。下图是同一角色在 Godot 内的正面、抓持侧面、背面和装备凝胶枪时的外观。
+
+![配送员模型与手势](evidence/courier-poses.jpg)
+
+空手走动时双臂摆动。用 **E** 抓住货物后，两臂会随确认的抓持状态向前抬起。按 **V** 可以从背后观察，再按一次返回第一人称。松手后按 **Q** 装备凝胶枪，两种视角分别显示镜头工具和右手工具。按 **1** 重置，双手恢复空手姿势。
 
 ![港湾配送站实机画面](evidence/courier-yard.jpg)
 
@@ -33,14 +37,14 @@ godot res://tests/player_operations/player_operations_test.tscn
 godot --headless res://tests/player_operations/player_operations_test.tscn -- --verify
 ```
 
-自动回归以 Godot 的物理帧推进同一个场景，驱动移动、镜头、射线命中和交互入口，核对按实体分组的参与者、枪库存及胶块保留或移除。失败退出 1，通过打印 `P1 PASS` 并退出 0。录像使用兼容渲染器和相同的回归入口，以半速回放方便读 HUD。
+自动回归以 Godot 的物理帧推进同一个场景，驱动移动、镜头、射线命中和交互入口，核对按实体分组的参与者、枪库存及胶块保留或移除。另行检查双手抓持、第一人称与第三人称各自的工具挂点，以及回合重置后的空手姿势。失败退出 1，通过打印 `P1 PASS` 并退出 0。录像使用兼容渲染器和相同的回归入口，以半速回放方便读 HUD。
 
 ## 回交记录
 
 | 项目 | 结果 |
 |---|---|
 | 分支 / 采用基线 | `d/player-p0-p1`，上游 main 的 `151bd700bc4c095db73ab5a7adc154fe5120ac1f`，与 E 的共同起点待 B 确认 |
-| 测试代码 | `c24500c18b05d8f15062213c621e87c5f5e10088`，API v0.6，Godot 4.7.2.stable.mono.official.ed1daf0bf，SDK 8.0.428 |
+| 测试代码 | `6324ee729c69174a6583d2a20afa53f0aab14ea8`，API v0.6，Godot 4.7.2.stable.mono.official.ed1daf0bf，SDK 8.0.428 |
 | P0 / D11 | 共同工程和玩家分支均构建成功，0 警告、0 错误 |
 | P1 / D01、D03、D04、D05、D11 | 1 个本地玩家，2 个模拟 ID。普通图形启动、无窗口回归及图形回归退出 0 |
 | 验收 | D 自测通过，E 互审、B 验收待办。P2～P4 随后续派发。真实服务、车辆座位、联网竞争和 CI 待验 |
