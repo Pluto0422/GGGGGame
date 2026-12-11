@@ -125,7 +125,7 @@ public partial class PlayerLab
 
     private void VerifyMockReplay()
     {
-        var service = new MockServices(++epoch, Scenario.Normal, id => targets[id], capacity: 5, initialUnits: 1);
+        var service = new MockServices(epoch, Scenario.Normal, id => targets[id], capacity: 5, initialUnits: 1);
         GelCommandResult? answer = null;
         service.GelCommandResolved += r => answer = r;
         var gun = service.ReadGelState().Guns.Single();
