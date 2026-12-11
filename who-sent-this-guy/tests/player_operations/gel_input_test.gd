@@ -36,38 +36,31 @@ func run() -> void:
         click()
     var cage: Node3D = lab.get_node("Cage")
     var player: Node3D = lab.get_node("Player")
-    var start := cage.global_position
+    var inventory: Label = lab.find_child("Inventory", true, false)
+    var result: Label = lab.find_child("Result", true, false)
+    var origin := cage.global_position
+    var player_origin := player.global_position
     tap(KEY_Q)
-    await frames(20)
     click()
-    await frames(30)
-    tap(KEY_V)
-    await frames(30)
-    key(KEY_A, true)
-    await frames(65)
-    key(KEY_A, false)
-    await frames(32)
-    var dragged := cage.global_position.distance_to(start)
-    if dragged < 1.5:
-        push_error("Default crosshair, left click and side-step moved cage only %.2f m" % dragged)
+    await frames(5)
+    if not inventory.text.contains("1/3") or not result.text.contains("已发射"):
+        push_error("Expected a confirmed click-to-fire from the spawn crosshair: " + result.text)
         quit(1)
         return
-    key(KEY_D, true)
-    await frames(40)
-    key(KEY_D, false)
-    await frames(25)
     tap(KEY_E)
-    var dropped := cage.global_position
-    var player_at_release := player.global_position
-    key(KEY_D, true)
-    await frames(42)
-    key(KEY_D, false)
-    await frames(22)
-    var walked := player.global_position.distance_to(player_at_release)
-    if cage.global_position.distance_to(dropped) > 0.01 or walked < 1:
-        push_error("Released cage must stay still while the player walks away")
+    tap(KEY_Q)
+    tap(KEY_Q)
+    tap(KEY_V)
+    key(KEY_A, true)
+    await frames(50)
+    key(KEY_A, false)
+    await frames(5)
+    if (not inventory.text.contains("1/3") or not result.text.contains("连接 2")
+            or cage.global_position.distance_to(origin) > 0.01
+            or player.global_position.distance_to(player_origin) < 0.8):
+        push_error("Movement, E, Q or V changed gel stock, attachment or cargo position")
         quit(1)
         return
-    print("VISIBLE FOLLOW PASS: cage travelled %.2f m, player walked %.2f m after E, cage drift %.3f m" %
-        [dragged, walked, cage.global_position.distance_to(dropped)])
+    print("GEL INPUT PASS: confirmed 1/3, two links, player travel %.2f m, cage drift %.3f m" %
+        [player.global_position.distance_to(player_origin), cage.global_position.distance_to(origin)])
     quit()

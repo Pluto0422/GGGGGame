@@ -20,7 +20,6 @@ public sealed class MockServices : IPhysicsObjectService, IGelService
     private ulong serial, nextBlock = 700;
     private uint revision = 1;
     private readonly float cageMass;
-    private readonly bool simulateFullRecovery;
     private bool contested;
     private GelGunSnapshot gun;
     private StateStamp Stamp => new(Round, Engine.GetPhysicsFrames(), revision);
@@ -28,23 +27,26 @@ public sealed class MockServices : IPhysicsObjectService, IGelService
     public event Action<GelCommandResult>? GelCommandResolved;
     public event Action<GelStateSnapshot>? GelStateChanged;
 
-    public MockServices(uint round, Scenario scenario, Func<ulong, Node3D> entity)
+    public MockServices(uint round, Scenario scenario, Func<ulong, Node3D> entity,
+        int capacity = 3, int initialUnits = 2)
     {
         Round = round;
         cageMass = scenario == Scenario.HeavyCargo ? 60f : 10f;
         this.entity = entity;
-        gun = new(11, Player, 3, scenario == Scenario.FullGun ? 3 : 2, 0, Colors.Turquoise, 1);
-        simulateFullRecovery = scenario == Scenario.FullGun;
+        int units = scenario == Scenario.FullGun ? capacity : initialUnits;
+        if (capacity < 1 || units < 0 || units > capacity) throw new ArgumentOutOfRangeException(nameof(initialUnits));
+        gun = new(11, Player, capacity, units, 0, Colors.Turquoise, 1);
         contested = scenario == Scenario.Contested;
         RequestGrab(new(round, 2, 1, 0), Cage, Vector3.Zero, Cage);
         RequestGrab(new(round, 3, 1, 0), Cage, Vector3.Zero, Chicken);
-        AddBlock(Cage, new(0, 0.1f, 0.60f), 12, Colors.Coral);
+        AddBlock(Cage, new(-0.42f, 0.1f, 0.60f), 12, Colors.Coral);
     }
     private PoseState Pose(Vector3 pos) => new(pos, Quaternion.Identity, Vector3.Zero, Vector3.Zero, revision);
     public GripParticipant[] ReadParticipants(ulong cargoId) => grips.Where(g => g.CargoId == cargoId).ToArray();
     public CargoSnapshot? ReadCargo(ulong cargoId) => cargoId == Cage ?
         new(Cage, "lab-cage", null, Stamp, Pose(entity(Cage).Position), cageMass, ReadParticipants(Cage),
-            Array.Empty<ulong>(), 1, new ChickenCondition(Chicken, false, Pose(entity(Chicken).Position), true, 1),
+            attachments.Values.Where(c => c.IsActive && c.EntityBId is Cage or Chicken).Select(c => c.ConnectionId).ToArray(),
+            1, new ChickenCondition(Chicken, false, Pose(entity(Chicken).Position), true, 1),
             1, CargoStatus.Pending) : null;
 
     public void RequestGrab(CommandKey key, ulong cargoId, Vector3 localPointM, ulong? targetEntityId = null)
@@ -69,7 +71,14 @@ public sealed class MockServices : IPhysicsObjectService, IGelService
         var g = grips[i];
         grips[i] = g with { TargetPositionM = positionWorldM, TargetRotation = rotationWorld, LastInputTick = key.InputTick };
         var node = entity(g.TargetEntityId);
-        node.Position = positionWorldM - node.Basis * g.LocalPointM;
+        var position = positionWorldM - node.GlobalBasis * g.LocalPointM;
+        if (node.GlobalPosition.IsEqualApprox(position)) return;
+        node.GlobalPosition = position;
+        if (attachments.Values.Any(link => link.EntityBId == g.TargetEntityId))
+        {
+            revision++;
+            GelStateChanged?.Invoke(ReadGelState());
+        }
     }
     public void RequestReturnChickenToCage(CommandKey key, ulong cargoId, uint expectedConditionRevision) =>
         throw new NotSupportedException("Requires P2 cage fixture");
@@ -98,13 +107,13 @@ public sealed class MockServices : IPhysicsObjectService, IGelService
         key.RoundEpoch != Round ? ResultCode.InvalidRound :
         key.PlayerId != Player || gunId != gun.GunId ? ResultCode.InvalidActor :
         expected != gun.GunRevision ? ResultCode.StateChanged : ResultCode.Accepted;
-    private void Answer(CommandKey key, ResultCode code, ulong? id)
+    private void Answer(CommandKey key, ResultCode code, ulong? id, int delta)
     {
-        if (code == ResultCode.Accepted) gun = gun with { GunRevision = gun.GunRevision + 1 };
+        if (delta != 0) gun = gun with { StoredUnits = gun.StoredUnits + delta, GunRevision = gun.GunRevision + 1 };
         revision++;
-        var result = new GelCommandResult(new(key, code, id, Stamp, code.ToString()), id, gun, 0);
+        var result = new GelCommandResult(new(key, code, id, Stamp, code.ToString()), id, gun, delta);
         answers[key] = result;
-        GD.Print($"Confirmed {key} code={code} gel={id} gun={gun.GunId} rev={gun.GunRevision} supply=unlimited");
+        GD.Print($"Confirmed {key} code={code} gel={id} gun={gun.GunId} rev={gun.GunRevision} stock={gun.StoredUnits}/{gun.CapacityUnits} delta={delta}");
         GelStateChanged?.Invoke(ReadGelState());
         GelCommandResolved?.Invoke(result);
     }
@@ -113,6 +122,7 @@ public sealed class MockServices : IPhysicsObjectService, IGelService
         GD.Print(request);
         if (Replay(request.Key)) return;
         var code = Validate(request.Key, request.GunId, request.ExpectedGunRevision);
+        if (code == ResultCode.Accepted && gun.StoredUnits == 0) code = ResultCode.GelGunEmpty;
         if (code == ResultCode.Accepted && (request.TargetEntityId is not (Cage or Chicken) || request.HitLocalPointM == null))
             code = ResultCode.TargetMissing;
         ulong? id = null;
@@ -122,7 +132,7 @@ public sealed class MockServices : IPhysicsObjectService, IGelService
             var offset = entity(target).GlobalBasis.Inverse() * (request.AimDirectionWorld * 0.13f);
             id = AddBlock(target, request.HitLocalPointM!.Value - offset, gun.GunId, gun.Color);
         }
-        Answer(request.Key, code, id);
+        Answer(request.Key, code, id, id.HasValue ? -1 : 0);
     }
     public void RequestRecoverGel(GelRecoverRequest request)
     {
@@ -131,18 +141,18 @@ public sealed class MockServices : IPhysicsObjectService, IGelService
         var code = Validate(request.Key, request.GunId, request.ExpectedGunRevision);
         if (code == ResultCode.Accepted)
         {
-            // The two rejection fixtures simulate recovering a patch from the other gun.
+            // In the contested fixture the peer wins this foreign block before our request is resolved.
             bool foreign = blocks.TryGetValue(request.TargetGelId, out var block) && block.FiredByGunId != request.GunId;
             if (contested && foreign) { blocks.Remove(request.TargetGelId); contested = false; }
             if (!blocks.ContainsKey(request.TargetGelId)) code = ResultCode.GelAlreadyRecovered;
-            else if (simulateFullRecovery && foreign) code = ResultCode.GelGunFull;
+            else if (gun.StoredUnits + gun.ReservedRecoverUnits >= gun.CapacityUnits) code = ResultCode.GelGunFull;
             else blocks.Remove(request.TargetGelId);
         }
         if (!blocks.ContainsKey(request.TargetGelId)) attachments.Remove(request.TargetGelId);
-        Answer(request.Key, code, request.TargetGelId);
+        Answer(request.Key, code, request.TargetGelId, code == ResultCode.Accepted ? 1 : 0);
     }
     public void RequestCancelGelRecovery(CommandKey key, ulong recoveryRequestId)
     {
-        if (!Replay(key)) Answer(key, ResultCode.Cancelled, null);
+        if (!Replay(key)) Answer(key, ResultCode.Cancelled, null, 0);
     }
 }

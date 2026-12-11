@@ -83,7 +83,7 @@ public partial class PlayerLab
                     StartJumpMeasurement();
                     break;
                 case 235:
-                    var peers = mock.ReadParticipants(Cage);
+                    var peers = cargo.ReadParticipants(Cage);
                     Check(!player.IsOnFloor() && tools.Held(Cage) == null
                         && peers.Any(p => p.PlayerId == 2 && p.TargetEntityId == Cage)
                         && peers.Any(p => p.PlayerId == 3 && p.TargetEntityId == Chicken), "heavy jump releases local grip only");
